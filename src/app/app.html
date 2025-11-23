@@ -1,0 +1,29 @@
+<!-- App Layout Logic -->
+<div class="min-h-screen bg-gray-50">
+  <!-- Navbar Layout (for public pages and customers) -->
+  <ng-container *ngIf="layoutType === 'navbar'">
+    <app-navbar></app-navbar>
+    <main class="min-h-screen">
+      <router-outlet></router-outlet>
+    </main>
+  </ng-container>
+
+  <!-- Admin Sidebar Layout -->
+  <ng-container *ngIf="layoutType === 'admin-sidebar'">
+    <app-admin-sidebar>
+      <router-outlet></router-outlet>
+    </app-admin-sidebar>
+  </ng-container>
+
+  <!-- Moderator Sidebar Layout -->
+  <ng-container *ngIf="layoutType === 'moderator-sidebar'">
+    <app-moderator-sidebar>
+      <router-outlet></router-outlet>
+    </app-moderator-sidebar>
+  </ng-container>
+
+  <!-- No Layout (for auth pages) -->
+  <ng-container *ngIf="layoutType === 'none'">
+    <router-outlet></router-outlet>
+  </ng-container>
+</div>
