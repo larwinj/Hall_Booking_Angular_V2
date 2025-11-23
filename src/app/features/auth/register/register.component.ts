@@ -378,13 +378,13 @@ export class RegisterComponent implements OnInit {
       };
 
       this.authService.register(userData).subscribe({
-        next: (response) => {
+        next: (user) => {
           this.isLoading = false;
-          this.successMessage = 'Account created successfully! Redirecting...';
+          this.successMessage = 'Account created successfully! Please login to continue.';
           
-          // Redirect based on user role
+          // Redirect to login after successful registration
           setTimeout(() => {
-            this.redirectUser(response.user.role);
+            this.router.navigate(['/auth/login']);
           }, 1000);
         },
         error: (error) => {

@@ -102,7 +102,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
                     <div class="w-8 h-8 bg-primary-800 text-white rounded-full flex items-center justify-center text-sm font-medium">
                       {{ getUserInitials() }}
                     </div>
-                    <span class="hidden sm:block">{{ currentUser.firstName }}</span>
+                    <span class="hidden sm:block">{{ getDisplayName() }}</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                     </svg>
@@ -221,7 +221,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
                   {{ getUserInitials() }}
                 </div>
                 <div>
-                  <p class="text-sm font-medium text-gray-900">{{ currentUser.firstName }} {{ currentUser.lastName }}</p>
+                  <p class="text-sm font-medium text-gray-900">{{ getDisplayName() }}</p>
                   <p class="text-xs text-gray-500 capitalize">{{ currentUser.role }}</p>
                 </div>
               </div>
@@ -323,7 +323,22 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   getUserInitials(): string {
     if (this.currentUser) {
-      return (this.currentUser.firstName.charAt(0) + this.currentUser.lastName.charAt(0)).toUpperCase();
+      // Use first two characters of email before @ symbol
+      const emailParts = this.currentUser.email.split('@')[0];
+      return emailParts.length >= 2 ? 
+        emailParts.substring(0, 2).toUpperCase() : 
+        emailParts.charAt(0).toUpperCase() + 'U';
+    }
+    return '';
+  }
+
+  getDisplayName(): string {
+    if (this.currentUser) {
+      // Extract name from email (part before @)
+      const emailName = this.currentUser.email.split('@')[0];
+      // Capitalize first letter and replace dots/underscores with spaces
+      return emailName.charAt(0).toUpperCase() + 
+             emailName.slice(1).replace(/[._]/g, ' ');
     }
     return '';
   }

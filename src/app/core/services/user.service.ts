@@ -30,7 +30,7 @@ export class UserService {
       });
     }
 
-    return this.http.get<ApiResponse<User[]>>('TODO_BACKEND_URL/users', { params })
+    return this.http.get<ApiResponse<User[]>>('https://w8fshmjw-8000.inc1.devtunnels.ms/users', { params })
       .pipe(
         map(response => {
           if (response.success && response.data) {
@@ -64,7 +64,7 @@ export class UserService {
       });
     }
 
-    return this.http.get<ApiResponse<PaginatedResponse<User>>>('TODO_BACKEND_URL/users/paginated', { params })
+    return this.http.get<ApiResponse<PaginatedResponse<User>>>('https://w8fshmjw-8000.inc1.devtunnels.ms/users/paginated', { params })
       .pipe(
         map(response => {
           if (response.success && response.data) {
@@ -85,7 +85,7 @@ export class UserService {
    * Returns: Single user with detailed information
    */
   getUserById(id: number): Observable<User> {
-    return this.http.get<ApiResponse<User>>(`TODO_BACKEND_URL/users/${id}`)
+    return this.http.get<ApiResponse<User>>(`https://w8fshmjw-8000.inc1.devtunnels.ms/users/${id}`)
       .pipe(
         map(response => {
           if (response.success && response.data) {
@@ -106,7 +106,7 @@ export class UserService {
    * Returns: Current user's profile information
    */
   getUserProfile(): Observable<User> {
-    return this.http.get<ApiResponse<User>>('TODO_BACKEND_URL/users/profile')
+    return this.http.get<ApiResponse<User>>('https://w8fshmjw-8000.inc1.devtunnels.ms/users/profile')
       .pipe(
         map(response => {
           if (response.success && response.data) {
@@ -127,7 +127,7 @@ export class UserService {
    * Returns: Updated user profile
    */
   updateUserProfile(userData: Partial<User>): Observable<User> {
-    return this.http.put<ApiResponse<User>>('TODO_BACKEND_URL/users/profile', userData)
+    return this.http.put<ApiResponse<User>>('https://w8fshmjw-8000.inc1.devtunnels.ms/users/profile', userData)
       .pipe(
         map(response => {
           if (response.success && response.data) {
@@ -148,7 +148,7 @@ export class UserService {
    * Returns: Updated user
    */
   updateUser(id: number, userData: Partial<User>): Observable<User> {
-    return this.http.put<ApiResponse<User>>(`TODO_BACKEND_URL/users/${id}`, userData)
+    return this.http.put<ApiResponse<User>>(`https://w8fshmjw-8000.inc1.devtunnels.ms/users/${id}`, userData)
       .pipe(
         map(response => {
           if (response.success && response.data) {
@@ -169,7 +169,7 @@ export class UserService {
    * Returns: Updated user with isActive = true
    */
   activateUser(id: number): Observable<User> {
-    return this.http.patch<ApiResponse<User>>(`TODO_BACKEND_URL/users/${id}/activate`, {})
+    return this.http.patch<ApiResponse<User>>(`https://w8fshmjw-8000.inc1.devtunnels.ms/users/${id}/activate`, {})
       .pipe(
         map(response => {
           if (response.success && response.data) {
@@ -190,7 +190,7 @@ export class UserService {
    * Returns: Updated user with isActive = false
    */
   deactivateUser(id: number): Observable<User> {
-    return this.http.patch<ApiResponse<User>>(`TODO_BACKEND_URL/users/${id}/deactivate`, {})
+    return this.http.patch<ApiResponse<User>>(`https://w8fshmjw-8000.inc1.devtunnels.ms/users/${id}/deactivate`, {})
       .pipe(
         map(response => {
           if (response.success && response.data) {
@@ -211,7 +211,7 @@ export class UserService {
    * Returns: Success confirmation
    */
   deleteUser(id: number): Observable<any> {
-    return this.http.delete<ApiResponse<any>>(`TODO_BACKEND_URL/users/${id}`)
+    return this.http.delete<ApiResponse<any>>(`https://w8fshmjw-8000.inc1.devtunnels.ms/users/${id}`)
       .pipe(
         map(response => {
           if (response.success) {
@@ -234,7 +234,7 @@ export class UserService {
   changePassword(currentPassword: string, newPassword: string): Observable<any> {
     const passwordData = { currentPassword, newPassword };
     
-    return this.http.post<ApiResponse<any>>('TODO_BACKEND_URL/users/change-password', passwordData)
+    return this.http.post<ApiResponse<any>>('https://w8fshmjw-8000.inc1.devtunnels.ms/users/change-password', passwordData)
       .pipe(
         map(response => {
           if (response.success) {
@@ -266,7 +266,7 @@ export class UserService {
       });
     }
 
-    return this.http.get<ApiResponse<any>>('TODO_BACKEND_URL/users/stats', { params })
+    return this.http.get<ApiResponse<any>>('https://w8fshmjw-8000.inc1.devtunnels.ms/users/stats', { params })
       .pipe(
         map(response => {
           if (response.success && response.data) {

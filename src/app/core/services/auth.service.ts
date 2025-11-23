@@ -4,7 +4,7 @@ import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { map, tap, catchError } from 'rxjs/operators';
 import { Router } from '@angular/router';
 
-import { User, AuthResponse, LoginRequest, RegisterRequest } from '../models/user.model';
+import { User, UserCreate, TokenPair, LoginRequest, RegisterRequest, UserProfile } from '../models/user.model';
 import { ApiResponse } from '../models/common.model';
 
 @Injectable({
@@ -14,6 +14,7 @@ export class AuthService {
   private readonly JWT_TOKEN = 'jwt_token';
   private readonly REFRESH_TOKEN = 'refresh_token';
   private readonly USER_DATA = 'user_data';
+  private readonly API_BASE_URL = 'https://w8fshmjw-8000.inc1.devtunnels.ms';
   
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
@@ -26,51 +27,60 @@ export class AuthService {
   }
 
   /**
-   * TODO: [POST] /api/v1/auth/login
-   * Expected: LoginRequest { email, password }
-   * Returns: ApiResponse<AuthResponse> with user data and JWT token
+   * Login user with backend authentication
+   * [POST] /auth/login
    */
-  login(credentials: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<ApiResponse<AuthResponse>>('TODO_BACKEND_URL/auth/login', credentials)
+  login(credentials: { email: string; password: string }): Observable<TokenPair> {
+    const loginRequest: LoginRequest = {
+      username: credentials.email, // Backend expects 'username' field
+      password: credentials.password
+    };
+
+    return this.http.post<TokenPair>(`${this.API_BASE_URL}/auth/login`, loginRequest)
       .pipe(
-        map(response => {
-          if (response.success && response.data) {
-            return response.data;
+        tap(tokenPair => {
+          this.setTokens(tokenPair);
+          // Decode user info from token
+          const userInfo = this.decodeToken(tokenPair.access_token);
+          if (userInfo) {
+            const user: User = {
+              id: userInfo.sub,
+              email: credentials.email,
+              role: userInfo.role || 'customer',
+              is_active: true
+            };
+            this.currentUserSubject.next(user);
+            localStorage.setItem(this.USER_DATA, JSON.stringify(user));
           }
-          throw new Error(response.message || 'Login failed');
-        }),
-        tap(authResponse => {
-          this.setSession(authResponse);
-          this.currentUserSubject.next(authResponse.user);
         }),
         catchError(error => {
           console.error('Login error:', error);
-          return throwError(() => error);
+          const errorMessage = error.error?.detail || 'Login failed. Please try again.';
+          return throwError(() => ({ userMessage: errorMessage }));
         })
       );
   }
 
   /**
-   * TODO: [POST] /api/v1/auth/register
-   * Expected: RegisterRequest with user details
-   * Returns: ApiResponse<AuthResponse> with created user and token
+   * Register new user
+   * [POST] /auth/signup
    */
-  register(userData: RegisterRequest): Observable<AuthResponse> {
-    return this.http.post<ApiResponse<AuthResponse>>('TODO_BACKEND_URL/auth/register', userData)
+  register(userData: RegisterRequest): Observable<User> {
+    const userCreate: UserCreate = {
+      email: userData.email,
+      password: userData.password
+    };
+
+    return this.http.post<User>(`${this.API_BASE_URL}/auth/signup`, userCreate)
       .pipe(
-        map(response => {
-          if (response.success && response.data) {
-            return response.data;
-          }
-          throw new Error(response.message || 'Registration failed');
-        }),
-        tap(authResponse => {
-          this.setSession(authResponse);
-          this.currentUserSubject.next(authResponse.user);
+        tap(user => {
+          this.currentUserSubject.next(user);
+          localStorage.setItem(this.USER_DATA, JSON.stringify(user));
         }),
         catchError(error => {
           console.error('Registration error:', error);
-          return throwError(() => error);
+          const errorMessage = error.error?.detail || 'Registration failed. Please try again.';
+          return throwError(() => ({ userMessage: errorMessage }));
         })
       );
   }
@@ -86,7 +96,7 @@ export class AuthService {
       return throwError(() => new Error('No refresh token available'));
     }
 
-    return this.http.post<ApiResponse<{ token: string }>>('TODO_BACKEND_URL/auth/refresh', {
+    return this.http.post<ApiResponse<{ token: string }>>('https://w8fshmjw-8000.inc1.devtunnels.ms/auth/refresh', {
       refreshToken
     }).pipe(
       map(response => {
@@ -104,17 +114,33 @@ export class AuthService {
   }
 
   /**
-   * TODO: [POST] /api/v1/auth/logout
-   * Expected: JWT token in Authorization header
-   * Returns: Success message
+   * Logout user
+   * [POST] /auth/logout
    */
   logout(): Observable<any> {
-    return this.http.post('TODO_BACKEND_URL/auth/logout', {}).pipe(
+    const token = this.getToken();
+    
+    if (!token) {
+      this.doLogout();
+      return new Observable(observer => {
+        observer.next({ success: true, message: 'Logged out successfully' });
+        observer.complete();
+      });
+    }
+
+    return this.http.post(`${this.API_BASE_URL}/auth/logout`, {}, {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }).pipe(
       tap(() => this.doLogout()),
       catchError(error => {
         // Even if logout fails on server, clear local session
         this.doLogout();
-        return throwError(() => error);
+        return new Observable(observer => {
+          observer.next({ success: true, message: 'Logged out successfully' });
+          observer.complete();
+        });
       })
     );
   }
@@ -173,14 +199,24 @@ export class AuthService {
   }
 
   /**
-   * Set authentication session
+   * Set authentication tokens from TokenPair
    */
-  private setSession(authResponse: AuthResponse): void {
-    this.setToken(authResponse.token);
-    if (authResponse.refreshToken) {
-      localStorage.setItem(this.REFRESH_TOKEN, authResponse.refreshToken);
+  private setTokens(tokenPair: TokenPair): void {
+    localStorage.setItem(this.JWT_TOKEN, tokenPair.access_token);
+    localStorage.setItem(this.REFRESH_TOKEN, tokenPair.refresh_token);
+  }
+
+  /**
+   * Decode JWT token to get user info
+   */
+  private decodeToken(token: string): any {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload;
+    } catch (error) {
+      console.error('Error decoding token:', error);
+      return null;
     }
-    localStorage.setItem(this.USER_DATA, JSON.stringify(authResponse.user));
   }
 
   /**

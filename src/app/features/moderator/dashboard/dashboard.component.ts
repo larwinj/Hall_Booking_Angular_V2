@@ -8,70 +8,72 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
   standalone: true,
   imports: [CommonModule, ButtonComponent],
   template: `
-    <div class="p-6">
+    <div class="p-6 bg-gradient-to-br from-orange-50 to-yellow-50 min-h-screen">
       <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900 mb-2">Moderator Dashboard</h1>
-        <p class="text-gray-600">Manage your venues and bookings</p>
+        <div class="bg-gradient-to-r from-orange-600 to-yellow-500 rounded-xl p-6 text-white">
+          <h1 class="text-3xl font-bold mb-2">Venue Manager Dashboard</h1>
+          <p class="text-orange-100">Manage your venues, track bookings, and grow your business</p>
+        </div>
       </div>
 
       <!-- Moderator Stats -->
       <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-xl shadow-lg p-6 border-t-4 border-orange-500 hover:shadow-xl transition-shadow">
           <div class="flex items-center">
             <div class="flex-shrink-0">
-              <div class="w-10 h-10 bg-blue-500 rounded-md flex items-center justify-center">
-                <i class="fas fa-building text-white"></i>
+              <div class="w-12 h-12 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                <i class="fas fa-building text-white text-lg"></i>
               </div>
             </div>
             <div class="ml-4">
               <p class="text-sm font-medium text-gray-600">My Venues</p>
-              <p class="text-3xl font-semibold text-gray-900">5</p>
-              <p class="text-xs text-green-600">All active</p>
+              <p class="text-3xl font-bold text-gray-900">5</p>
+              <p class="text-xs text-orange-600 font-medium">All active</p>
             </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-xl shadow-lg p-6 border-t-4 border-yellow-500 hover:shadow-xl transition-shadow">
           <div class="flex items-center">
             <div class="flex-shrink-0">
-              <div class="w-10 h-10 bg-green-500 rounded-md flex items-center justify-center">
-                <i class="fas fa-calendar-check text-white"></i>
+              <div class="w-12 h-12 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-lg flex items-center justify-center">
+                <i class="fas fa-calendar-check text-white text-lg"></i>
               </div>
             </div>
             <div class="ml-4">
               <p class="text-sm font-medium text-gray-600">This Month's Bookings</p>
-              <p class="text-3xl font-semibold text-gray-900">42</p>
-              <p class="text-xs text-green-600">+15% from last month</p>
+              <p class="text-3xl font-bold text-gray-900">42</p>
+              <p class="text-xs text-green-600 font-medium">+15% from last month</p>
             </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-xl shadow-lg p-6 border-t-4 border-amber-500 hover:shadow-xl transition-shadow">
           <div class="flex items-center">
             <div class="flex-shrink-0">
-              <div class="w-10 h-10 bg-yellow-500 rounded-md flex items-center justify-center">
-                <i class="fas fa-dollar-sign text-white"></i>
+              <div class="w-12 h-12 bg-gradient-to-r from-amber-500 to-amber-600 rounded-lg flex items-center justify-center">
+                <i class="fas fa-dollar-sign text-white text-lg"></i>
               </div>
             </div>
             <div class="ml-4">
               <p class="text-sm font-medium text-gray-600">Monthly Revenue</p>
-              <p class="text-3xl font-semibold text-gray-900">$12,840</p>
-              <p class="text-xs text-green-600">+22% from last month</p>
+              <p class="text-3xl font-bold text-gray-900">$12,840</p>
+              <p class="text-xs text-green-600 font-medium">+22% from last month</p>
             </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
+        <div class="bg-white rounded-xl shadow-lg p-6 border-t-4 border-orange-400 hover:shadow-xl transition-shadow">
           <div class="flex items-center">
             <div class="flex-shrink-0">
-              <div class="w-10 h-10 bg-purple-500 rounded-md flex items-center justify-center">
-                <i class="fas fa-star text-white"></i>
+              <div class="w-12 h-12 bg-gradient-to-r from-orange-400 to-orange-500 rounded-lg flex items-center justify-center">
+                <i class="fas fa-star text-white text-lg"></i>
               </div>
             </div>
             <div class="ml-4">
               <p class="text-sm font-medium text-gray-600">Average Rating</p>
-              <p class="text-3xl font-semibold text-gray-900">4.8</p>
-              <p class="text-xs text-green-600">Excellent</p>
+              <p class="text-3xl font-bold text-gray-900">4.8</p>
+              <p class="text-xs text-orange-600 font-medium">Excellent</p>
             </div>
           </div>
         </div>
@@ -79,8 +81,13 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
 
       <!-- Quick Actions -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div class="bg-white rounded-lg shadow p-6">
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">Venue Management</h3>
+        <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow border-l-4 border-orange-500">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center mr-3">
+              <i class="fas fa-building text-orange-600"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900">Venue Management</h3>
+          </div>
           <p class="text-gray-600 mb-4">Add new venues or edit existing ones</p>
           <div class="space-y-2">
             <app-button variant="primary" size="sm" [fullWidth]="true">Add New Venue</app-button>
@@ -88,8 +95,13 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
           </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">Booking Overview</h3>
+        <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow border-l-4 border-yellow-500">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center mr-3">
+              <i class="fas fa-calendar-alt text-yellow-600"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900">Booking Overview</h3>
+          </div>
           <p class="text-gray-600 mb-4">View and manage all venue bookings</p>
           <div class="space-y-2">
             <app-button variant="secondary" size="sm" [fullWidth]="true">View All Bookings</app-button>
@@ -97,8 +109,13 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
           </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6">
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">Analytics & Reports</h3>
+        <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow border-l-4 border-amber-500">
+          <div class="flex items-center mb-4">
+            <div class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center mr-3">
+              <i class="fas fa-chart-line text-amber-600"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900">Analytics & Reports</h3>
+          </div>
           <p class="text-gray-600 mb-4">Track performance and revenue</p>
           <div class="space-y-2">
             <app-button variant="outline" size="sm" [fullWidth]="true">View Analytics</app-button>
@@ -108,9 +125,9 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
       </div>
 
       <!-- Recent Bookings -->
-      <div class="bg-white rounded-lg shadow">
-        <div class="px-6 py-4 border-b border-gray-200">
-          <h2 class="text-lg font-semibold text-gray-900">Recent Bookings</h2>
+      <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="px-6 py-4 bg-gradient-to-r from-orange-600 to-yellow-500 border-b border-orange-200">
+          <h2 class="text-lg font-bold text-white">Recent Bookings</h2>
         </div>
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200">

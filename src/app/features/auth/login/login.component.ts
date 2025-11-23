@@ -157,7 +157,7 @@ import { LoadingComponent } from '../../../shared/components/loading/loading.com
           </div>
 
           <!-- Role Selection for Testing -->
-          <div class="mt-6 text-center" *ngIf="false">
+          <div class="mt-6 text-center" *ngIf="true">
             <p class="text-xs text-gray-300 mb-2">Quick Login (Development Only)</p>
             <div class="flex space-x-2">
               <button 
@@ -226,18 +226,22 @@ export class LoginComponent implements OnInit {
       };
 
       this.authService.login(credentials).subscribe({
-        next: (response) => {
+        next: (tokenPair) => {
           this.isLoading = false;
           this.successMessage = 'Login successful! Redirecting...';
           
-          // Redirect based on user role
+          // Get current user from the service after login
           setTimeout(() => {
-            this.redirectUser(response.user.role);
+            const user = this.authService.getCurrentUser();
+            if (user) {
+              this.redirectUser(user.role);
+            } else {
+              this.router.navigate(['/']);
+            }
           }, 1000);
         },
         error: (error) => {
           this.isLoading = false;
-          
           this.errorMessage = error.userMessage || 'Login failed. Please try again.';
           console.error('Login error:', error);
         }
