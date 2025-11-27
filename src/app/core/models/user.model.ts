@@ -4,6 +4,7 @@ export interface User {
   role: 'customer' | 'moderator' | 'admin';
   is_active: boolean;
   assigned_venue_id?: number;
+  token_version?: number;
 }
 
 export interface UserCreate {
@@ -22,6 +23,23 @@ export interface LoginRequest {
   password: string;
 }
 
+// Venue interface for moderator registration
+export interface VenueCreate {
+  name: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  postal_code: string;
+  description?: string;
+}
+
+// Moderator registration payload
+export interface ModeratorRegistration {
+  user: UserCreate;
+  venue: VenueCreate;
+}
+
 // For frontend display - we'll map backend User to this
 export interface UserProfile extends User {
   firstName?: string;
@@ -29,7 +47,7 @@ export interface UserProfile extends User {
   phone?: string;
 }
 
-// Legacy interface for backward compatibility
+// Frontend registration interface
 export interface RegisterRequest {
   firstName?: string;
   lastName?: string;
@@ -37,4 +55,14 @@ export interface RegisterRequest {
   phone?: string;
   password: string;
   role?: 'customer' | 'moderator';
+  // For moderator registration
+  venue?: {
+    name?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    postal_code?: string;
+    description?: string;
+  };
 }

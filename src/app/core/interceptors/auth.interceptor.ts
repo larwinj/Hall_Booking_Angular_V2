@@ -2,46 +2,44 @@ import { Injectable } from '@angular/core';
 import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError, BehaviorSubject } from 'rxjs';
 import { catchError, filter, take, switchMap } from 'rxjs/operators';
-
 import { AuthService } from '../services/auth.service';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
-  
   private isRefreshing = false;
   private refreshTokenSubject: BehaviorSubject<any> = new BehaviorSubject<any>(null);
 
   constructor(private authService: AuthService) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    // Add JWT token to request headers if available
-    const authReq = this.addTokenHeader(req, this.authService.getToken());
-    
+    // Add credentials to support cookies
+    const authReq = req.clone({
+      setHeaders: this.getAuthHeaders(),
+      withCredentials: true // Important for cookie-based authentication
+    });
+
     return next.handle(authReq).pipe(
-      catchError(error => {
-        if (error instanceof HttpErrorResponse && error.status === 401) {
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401) {
           return this.handle401Error(authReq, next);
         }
-        
         return throwError(() => error);
       })
     );
   }
 
-  private addTokenHeader(request: HttpRequest<any>, token: string | null): HttpRequest<any> {
-    if (token && !this.isTokenRequest(request)) {
-      return request.clone({
-        headers: request.headers.set('Authorization', `Bearer ${token}`)
-      });
-    }
-    
-    return request;
-  }
+  private getAuthHeaders(): { [key: string]: string } {
+    const headers: { [key: string]: string } = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    };
 
-  private isTokenRequest(request: HttpRequest<any>): boolean {
-    // Don't add token to auth endpoints (login, register, refresh)
-    const authEndpoints = ['/auth/login', '/auth/register', '/auth/refresh'];
-    return authEndpoints.some(endpoint => request.url.includes(endpoint));
+    const token = this.authService.getToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    return headers;
   }
 
   private handle401Error(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
@@ -49,24 +47,30 @@ export class AuthInterceptor implements HttpInterceptor {
       this.isRefreshing = true;
       this.refreshTokenSubject.next(null);
 
-      const token = this.authService.getRefreshToken();
-
-      if (token) {
+      const refreshToken = this.authService.getRefreshToken();
+      if (refreshToken) {
         return this.authService.refreshToken().pipe(
-          switchMap((newToken: string) => {
+          switchMap((token: any) => {
             this.isRefreshing = false;
-            this.refreshTokenSubject.next(newToken);
+            this.refreshTokenSubject.next(token);
             
-            return next.handle(this.addTokenHeader(request, newToken));
+            // Retry the original request with new token
+            const newRequest = request.clone({
+              setHeaders: {
+                ...this.getAuthHeaders()
+              },
+              withCredentials: true
+            });
+            
+            return next.handle(newRequest);
           }),
-          catchError((err) => {
+          catchError((error) => {
             this.isRefreshing = false;
             this.authService.doLogout();
-            return throwError(() => err);
+            return throwError(() => error);
           })
         );
       } else {
-        this.isRefreshing = false;
         this.authService.doLogout();
         return throwError(() => new Error('No refresh token available'));
       }
@@ -75,74 +79,15 @@ export class AuthInterceptor implements HttpInterceptor {
     return this.refreshTokenSubject.pipe(
       filter(token => token !== null),
       take(1),
-      switchMap((token) => next.handle(this.addTokenHeader(request, token)))
-    );
-  }
-}
-
-@Injectable()
-export class ErrorInterceptor implements HttpInterceptor {
-  
-  constructor() {}
-
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    return next.handle(req).pipe(
-      catchError((error: HttpErrorResponse) => {
-        let errorMessage = 'An error occurred';
-
-        if (error.error instanceof ErrorEvent) {
-          // Client-side error
-          errorMessage = `Error: ${error.error.message}`;
-        } else {
-          // Server-side error
-          switch (error.status) {
-            case 400:
-              errorMessage = error.error?.message || 'Bad Request';
-              break;
-            case 401:
-              errorMessage = error.error?.message || 'Unauthorized';
-              break;
-            case 403:
-              errorMessage = error.error?.message || 'Access Forbidden';
-              break;
-            case 404:
-              errorMessage = error.error?.message || 'Resource Not Found';
-              break;
-            case 422:
-              errorMessage = error.error?.message || 'Validation Error';
-              break;
-            case 500:
-              errorMessage = error.error?.message || 'Internal Server Error';
-              break;
-            default:
-              errorMessage = error.error?.message || `Error Code: ${error.status}`;
-          }
-        }
-
-        console.error('HTTP Error:', {
-          status: error.status,
-          message: errorMessage,
-          url: error.url,
-          error: error.error
+      switchMap(() => {
+        const newRequest = request.clone({
+          setHeaders: {
+            ...this.getAuthHeaders()
+          },
+          withCredentials: true
         });
-
-        return throwError(() => ({
-          ...error,
-          userMessage: errorMessage
-        }));
+        return next.handle(newRequest);
       })
     );
-  }
-}
-
-@Injectable()
-export class LoadingInterceptor implements HttpInterceptor {
-  
-  constructor() {}
-
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    // You can emit loading state to a service here if needed
-    // For now, just pass through
-    return next.handle(req);
   }
 }

@@ -233,10 +233,13 @@ export class LoginComponent implements OnInit {
           // Get current user from the service after login
           setTimeout(() => {
             const user = this.authService.getCurrentUser();
-            if (user) {
+            console.log('Current user after login:', user); // Debug log
+            if (user && user.role) {
+              console.log('Redirecting user with role:', user.role); // Debug log
               this.redirectUser(user.role);
             } else {
-              this.router.navigate(['/']);
+              console.warn('No user or role found, redirecting to home'); // Debug log
+              this.router.navigate(['/customer/dashboard']); // Default fallback
             }
           }, 1000);
         },

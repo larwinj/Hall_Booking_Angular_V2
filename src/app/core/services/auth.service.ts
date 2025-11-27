@@ -4,7 +4,7 @@ import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { map, tap, catchError } from 'rxjs/operators';
 import { Router } from '@angular/router';
 
-import { User, UserCreate, TokenPair, LoginRequest, RegisterRequest, UserProfile } from '../models/user.model';
+import { User, UserCreate, TokenPair, LoginRequest, RegisterRequest, UserProfile, ModeratorRegistration, VenueCreate } from '../models/user.model';
 import { ApiResponse } from '../models/common.model';
 
 @Injectable({
@@ -42,13 +42,21 @@ export class AuthService {
           this.setTokens(tokenPair);
           // Decode user info from token
           const userInfo = this.decodeToken(tokenPair.access_token);
+          console.log('Decoded token info:', userInfo); // Debug log
           if (userInfo) {
+            // Backend doesn't include role in JWT, but sets a user_role cookie
+            // Get role from cookie
+            const cookieRole = this.getRoleFromCookie();
+            const role = this.validateRole(cookieRole) || 'customer';
+            console.log('Extracted role from cookie:', cookieRole, 'validated as:', role); // Debug log
+            
             const user: User = {
               id: userInfo.sub,
               email: credentials.email,
-              role: userInfo.role || 'customer',
+              role: role,
               is_active: true
             };
+            console.log('Created user object:', user); // Debug log
             this.currentUserSubject.next(user);
             localStorage.setItem(this.USER_DATA, JSON.stringify(user));
           }
@@ -62,52 +70,83 @@ export class AuthService {
   }
 
   /**
-   * Register new user
-   * [POST] /auth/signup
+   * Register new user (customer or moderator)
+   * [POST] /auth/signup or /auth/register_moderator
    */
   register(userData: RegisterRequest): Observable<User> {
-    const userCreate: UserCreate = {
-      email: userData.email,
-      password: userData.password
-    };
+    if (userData.role === 'moderator' && userData.venue) {
+      // Moderator registration with venue
+      const venueData: VenueCreate = {
+        name: userData.venue.name!,
+        address: userData.venue.address!,
+        city: userData.venue.city!,
+        state: userData.venue.state!,
+        country: userData.venue.country!,
+        postal_code: userData.venue.postal_code!,
+        description: userData.venue.description
+      };
 
-    return this.http.post<User>(`${this.API_BASE_URL}/auth/signup`, userCreate)
-      .pipe(
-        tap(user => {
-          this.currentUserSubject.next(user);
-          localStorage.setItem(this.USER_DATA, JSON.stringify(user));
-        }),
-        catchError(error => {
-          console.error('Registration error:', error);
-          const errorMessage = error.error?.detail || 'Registration failed. Please try again.';
-          return throwError(() => ({ userMessage: errorMessage }));
-        })
-      );
+      const moderatorRegistration: ModeratorRegistration = {
+        user: {
+          email: userData.email,
+          password: userData.password
+        },
+        venue: venueData
+      };
+
+      return this.http.post<User>(`${this.API_BASE_URL}/auth/register_moderator`, moderatorRegistration)
+        .pipe(
+          tap(user => {
+            this.currentUserSubject.next(user);
+            localStorage.setItem(this.USER_DATA, JSON.stringify(user));
+          }),
+          catchError(error => {
+            console.error('Moderator registration error:', error);
+            const errorMessage = error.error?.detail || 'Moderator registration failed. Please try again.';
+            return throwError(() => ({ userMessage: errorMessage }));
+          })
+        );
+    } else {
+      // Customer registration
+      const userCreate: UserCreate = {
+        email: userData.email,
+        password: userData.password
+      };
+
+      return this.http.post<User>(`${this.API_BASE_URL}/auth/signup`, userCreate)
+        .pipe(
+          tap(user => {
+            this.currentUserSubject.next(user);
+            localStorage.setItem(this.USER_DATA, JSON.stringify(user));
+          }),
+          catchError(error => {
+            console.error('Registration error:', error);
+            const errorMessage = error.error?.detail || 'Registration failed. Please try again.';
+            return throwError(() => ({ userMessage: errorMessage }));
+          })
+        );
+    }
   }
 
   /**
-   * TODO: [POST] /api/v1/auth/refresh
-   * Expected: RefreshToken in request body
-   * Returns: New JWT token
+   * Refresh JWT token
+   * [POST] /auth/refresh
    */
-  refreshToken(): Observable<string> {
+  refreshToken(): Observable<TokenPair> {
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) {
       return throwError(() => new Error('No refresh token available'));
     }
 
-    return this.http.post<ApiResponse<{ token: string }>>('https://w8fshmjw-8000.inc1.devtunnels.ms/auth/refresh', {
-      refreshToken
+    return this.http.post<TokenPair>(`${this.API_BASE_URL}/auth/refresh`, {
+      refresh_token: refreshToken
     }).pipe(
-      map(response => {
-        if (response.success && response.data) {
-          this.setToken(response.data.token);
-          return response.data.token;
-        }
-        throw new Error('Token refresh failed');
+      tap(tokenPair => {
+        this.setTokens(tokenPair);
       }),
       catchError(error => {
-        this.logout();
+        console.error('Token refresh failed:', error);
+        this.doLogout();
         return throwError(() => error);
       })
     );
@@ -266,5 +305,32 @@ export class AuthService {
     } catch (error) {
       return true;
     }
+  }
+
+  /**
+   * Get user role from cookie (set by backend)
+   */
+  private getRoleFromCookie(): string | null {
+    try {
+      const cookies = document.cookie.split(';');
+      for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'user_role') {
+          return decodeURIComponent(value);
+        }
+      }
+      return null;
+    } catch (error) {
+      console.error('Error reading role from cookie:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Validate and return a valid role, or null if invalid
+   */
+  private validateRole(role: string | null): 'customer' | 'moderator' | 'admin' | null {
+    const validRoles: ('customer' | 'moderator' | 'admin')[] = ['customer', 'moderator', 'admin'];
+    return role && validRoles.includes(role as any) ? role as 'customer' | 'moderator' | 'admin' : null;
   }
 }
