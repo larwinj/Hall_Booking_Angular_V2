@@ -1,90 +1,91 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-
-export interface Room {
-  id?: number;
-  name: string;
-  venue_id: number;
-  capacity: number;
-  amenities: string[];
-  hourly_rate: number;
-  is_active: boolean;
-  created_at?: string;
-  updated_at?: string;
-  venue?: any; // Will be populated from venue data
-}
-
-export interface SearchFilters {
-  city?: string;
-  date?: string;
-  capacity?: number;
-  amenities?: string[];
-  min_price?: number;
-  max_price?: number;
-}
+import { Room, SearchFilters, RoomAvailabilityResponse, RoomUnavailabilityResponse } from '../models/room.model';
 
 export interface SearchResult {
+  venues: any[];
   rooms: Room[];
-  total_count: number;
-  filters_applied: SearchFilters;
+  total: number;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class SearchService {
-  private readonly API_BASE_URL = 'http://localhost:8000';
+  private readonly API_BASE_URL = 'http://127.0.0.1:8000';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   /**
-   * Search rooms with filters
-   * [GET] /search/rooms
+   * Search rooms with server-side filtering
+   * [GET] /search/rooms?city={city}&date={date}&start_time={start}&end_time={end}&capacity={capacity}&room_type={type}
    */
   searchRooms(filters: SearchFilters): Observable<Room[]> {
-    const params = new URLSearchParams();
-    
-    if (filters.city) params.append('city', filters.city);
-    if (filters.date) params.append('date', filters.date);
-    if (filters.capacity) params.append('capacity', filters.capacity.toString());
-    if (filters.min_price) params.append('min_price', filters.min_price.toString());
-    if (filters.max_price) params.append('max_price', filters.max_price.toString());
-    
-    // Handle amenities array
-    if (filters.amenities && filters.amenities.length > 0) {
-      filters.amenities.forEach(amenity => {
-        params.append('amenities', amenity);
-      });
+    let params = new HttpParams();
+
+    if (filters.city) {
+      params = params.set('city', filters.city);
+    }
+    if (filters.date) {
+      params = params.set('date', filters.date);
+    }
+    if (filters.start_time) {
+      params = params.set('start_time', filters.start_time);
+    }
+    if (filters.end_time) {
+      params = params.set('end_time', filters.end_time);
+    }
+    if (filters.capacity) {
+      params = params.set('capacity', filters.capacity.toString());
+    }
+    if (filters.room_type) {
+      params = params.set('room_type', filters.room_type);
     }
 
-    const queryString = params.toString();
-    const url = queryString ? `${this.API_BASE_URL}/search/rooms?${queryString}` : `${this.API_BASE_URL}/search/rooms`;
-    
-    return this.http.get<Room[]>(url);
+    return this.http.get<Room[]>(`${this.API_BASE_URL}/search/rooms`, { params });
   }
 
   /**
-   * Get available amenities for filtering
-   * [GET] /search/amenities
+   * Get available time slots for a room on a specific date
+   * [GET] /search/rooms/{roomId}/available-slots?search_date={date}
    */
-  getAvailableAmenities(): Observable<string[]> {
-    return this.http.get<string[]>(`${this.API_BASE_URL}/search/amenities`);
+  getRoomAvailableSlots(
+    roomId: number,
+    date: string,
+    operatingStart: number = 8,
+    operatingEnd: number = 22
+  ): Observable<RoomAvailabilityResponse> {
+    let params = new HttpParams()
+      .set('search_date', date)
+      .set('operating_start', operatingStart.toString())
+      .set('operating_end', operatingEnd.toString());
+
+    return this.http.get<RoomAvailabilityResponse>(
+      `${this.API_BASE_URL}/search/rooms/${roomId}/available-slots`,
+      { params }
+    );
   }
 
   /**
-   * Get available cities for filtering
-   * [GET] /search/cities
+   * Get unavailable (booked) time slots for a room on a specific date
+   * [GET] /search/rooms/{roomId}/unavailable-slots?search_date={date}
    */
-  getAvailableCities(): Observable<string[]> {
-    return this.http.get<string[]>(`${this.API_BASE_URL}/search/cities`);
+  getRoomUnavailableSlots(roomId: number, date: string): Observable<RoomUnavailabilityResponse> {
+    const params = new HttpParams().set('search_date', date);
+
+    return this.http.get<RoomUnavailabilityResponse>(
+      `${this.API_BASE_URL}/search/rooms/${roomId}/unavailable-slots`,
+      { params }
+    );
   }
 
   /**
-   * Quick search with basic text query
-   * [GET] /search/quick?q={query}
+   * Get venue suggestions for autocomplete (if backend supports)
    */
-  quickSearch(query: string): Observable<Room[]> {
-    return this.http.get<Room[]>(`${this.API_BASE_URL}/search/quick?q=${encodeURIComponent(query)}`);
+  getVenueSuggestions(query: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.API_BASE_URL}/venues/suggestions`, {
+      params: { q: query }
+    });
   }
 }

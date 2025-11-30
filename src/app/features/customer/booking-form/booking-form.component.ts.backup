@@ -1,0 +1,717 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
+
+import { RoomService } from '../../../core/services/room.service';
+import { BookingService } from '../../../core/services/booking.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { Room, Addon } from '../../../core/models/room.model';
+import { BookingFormData } from '../../../core/models/booking.model';
+import { LoadingComponent } from '../../../shared/components/loading/loading.component';
+import { ButtonComponent } from '../../../shared/components/button/button.component';
+
+interface Step {
+  number: number;
+  title: string;
+  completed: boolean;
+}
+
+@Component({
+  selector: 'app-booking-form',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, LoadingComponent, ButtonComponent],
+  template: `
+    <div *ngIf="loading" class="min-h-screen flex items-center justify-center">
+      <app-loading [show]="true" size="lg"></app-loading>
+    </div>
+
+    <div *ngIf="error && !loading" class="min-h-screen flex items-center justify-center">
+      <div class="text-center">
+        <i class="fas fa-exclamation-circle text-red-500 text-5xl mb-4"></i>
+        <h2 class="text-2xl font-bold text-gray-900 mb-2">Error</h2>
+        <p class="text-gray-600 mb-4">{{ error }}</p>
+        <app-button variant="primary" (click)="goToVenues()">Browse Venues</app-button>
+      </div>
+    </div>
+
+    <div *ngIf="!loading && !error" class="min-h-screen bg-gray-50 py-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-8 text-center">
+          <h1 class="text-4xl font-bold text-gray-900 mb-2">Complete Your Booking</h1>
+          <p class="text-xl text-gray-600">Just a few steps to reserve your perfect venue</p>
+        </div>
+
+        <!-- Progress Steps -->
+        <div class="mb-12">
+          <div class="flex justify-center items-center space-x-4">
+            <div *ngFor="let step of steps; let last = last" class="flex items-center">
+              <!-- Step Circle -->
+              <div class="flex flex-col items-center">
+                <div 
+                  class="w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg transition-all duration-300"
+                  [class.bg-primary-800]="currentStep === step.number"
+                  [class.text-white]="currentStep === step.number"
+                  [class.bg-green-500]="step.completed"
+                  [class.text-white]="step.completed"
+                  [class.bg-gray-200]="currentStep !== step.number && !step.completed"
+                  [class.text-gray-600]="currentStep !== step.number && !step.completed"
+                >
+                  <i *ngIf="step.completed" class="fas fa-check"></i>
+                  <span *ngIf="!step.completed">{{ step.number }}</span>
+                </div>
+                <span class="mt-2 text-sm font-medium text-gray-700 hidden md:block">{{ step.title }}</span>
+              </div>
+              <!-- Connector Line -->
+              <div *ngIf="!last" class="w-16 h-1 mx-2" 
+                [class.bg-green-500]="step.completed"
+                [class.bg-gray-300]="!step.completed"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Content -->
+        <div class="max-w-4xl mx-auto">
+          <div class="bg-white rounded-lg shadow-lg p-8">
+            <form [formGroup]="bookingForm" (ngSubmit)="onSubmit()">
+              <!-- Step 1: Date & Time -->
+              <div *ngIf="currentStep === 1" class="space-y-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Select Date & Time</h2>
+                
+                <!-- Room Info Banner -->
+                <div *ngIf="selectedRoom" class="bg-primary-50 border border-primary-200 rounded-lg p-4 flex items-center mb-6">
+                  <img 
+                    *ngIf="selectedRoom.room_images && selectedRoom.room_images[0]"
+                    [src]="selectedRoom.room_images[0]" 
+                    [alt]="selectedRoom.name"
+                    class="w-20 h-20 object-cover rounded-lg mr-4"
+                  />
+                  <div>
+                    <h3 class="font-semibold text-gray-900">{{ selectedRoom.name }}</h3>
+                    <p class="text-sm text-gray-600">{{ selectedRoom.type }} • {{ selectedRoom.capacity }} guests</p>
+                    <p class="text-lg font-bold text-primary-800">₹{{ selectedRoom.rate_per_hour }}/hour</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                      <i class="fas fa-calendar mr-2 text-primary-800"></i>Booking Date *
+                    </label>
+                    <input 
+                      type="date" 
+                      formControlName="date"
+                      [min]="minDate"
+                      class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                      [class.border-red-500]="bookingForm.get('date')?.invalid && bookingForm.get('date')?.touched"
+                    />
+                    <div *ngIf="bookingForm.get('date')?.invalid && bookingForm.get('date')?.touched" class="text-red-500 text-sm mt-1">
+                      Please select a future date
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                      <i class="fas fa-clock mr-2 text-primary-800"></i>Start Time *
+                    </label>
+                    <select 
+                      formControlName="checkInTime"
+                      class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                      [class.border-red-500]="bookingForm.get('checkInTime')?.invalid && bookingForm.get('checkInTime')?.touched"
+                    >
+                      <option value="">Select time</option>
+                      <option *ngFor="let time of timeSlots" [value]="time">{{ time }}</option>
+                    </select>
+                    <div *ngIf="bookingForm.get('checkInTime')?.invalid && bookingForm.get('checkInTime')?.touched" class="text-red-500 text-sm mt-1">
+                      Please select start time
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                      <i class="fas fa-clock mr-2 text-primary-800"></i>End Time *
+                    </label>
+                    <select 
+                      formControlName="checkOutTime"
+                      class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                      [class.border-red-500]="bookingForm.get('checkOutTime')?.invalid && bookingForm.get('checkOutTime')?.touched"
+                    >
+                      <option value="">Select time</option>
+                      <option *ngFor="let time of timeSlots" [value]="time">{{ time }}</option>
+                    </select>
+                    <div *ngIf="bookingForm.get('checkOutTime')?.invalid && bookingForm.get('checkOutTime')?.touched" class="text-red-500 text-sm mt-1">
+                      End time must be after start time
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Duration & Cost Preview -->
+                <div *ngIf="estimatedCost > 0" class="bg-gray-50 rounded-lg p-4">
+                  <div class="flex justify-between items-center">
+                    <div>
+                      <span class="text-gray-600">Duration:</span>
+                      <span class="ml-2 font-semibold">{{ duration }} hours</span>
+                    </div>
+                    <div>
+                      <span class="text-gray-600">Estimated Cost:</span>
+                      <span class="ml-2 text-xl font-bold text-primary-800">₹{{ estimatedCost }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 2: Personal Information -->
+              <div *ngIf="currentStep === 2" class="space-y-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Personal Information</h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">First Name *</label>
+                    <input 
+                      type="text" 
+                      formControlName="firstName"
+                      class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                      [class.border-red-500]="bookingForm.get('firstName')?.invalid && bookingForm.get('firstName')?.touched"
+                      placeholder="John"
+                    />
+                    <div *ngIf="bookingForm.get('firstName')?.invalid && bookingForm.get('firstName')?.touched" class="text-red-500 text-sm mt-1">
+                      First name is required
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Last Name *</label>
+                    <input 
+                      type="text" 
+                      formControlName="lastName"
+                      class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                      [class.border-red-500]="bookingForm.get('lastName')?.invalid && bookingForm.get('lastName')?.touched"
+                      placeholder="Doe"
+                    />
+                    <div *ngIf="bookingForm.get('lastName')?.invalid && bookingForm.get('lastName')?.touched" class="text-red-500 text-sm mt-1">
+                      Last name is required
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email Address *</label>
+                    <input 
+                      type="email" 
+                      formControlName="email"
+                      class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                      [class.border-red-500]="bookingForm.get('email')?.invalid && bookingForm.get('email')?.touched"
+                      placeholder="john.doe@example.com"
+                    />
+                    <div *ngIf="bookingForm.get('email')?.invalid && bookingForm.get('email')?.touched" class="text-red-500 text-sm mt-1">
+                      Please enter a valid email
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+                    <input 
+                      type="tel" 
+                      formControlName="phone"
+                      class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                      [class.border-red-500]="bookingForm.get('phone')?.invalid && bookingForm.get('phone')?.touched"
+                      placeholder="9876543210"
+                      maxlength="10"
+                    />
+                    <div *ngIf="bookingForm.get('phone')?.invalid && bookingForm.get('phone')?.touched" class="text-red-500 text-sm mt-1">
+                      Please enter a valid 10-digit phone number
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Complete Address *</label>
+                  <textarea 
+                    formControlName="address"
+                    rows="3"
+                    class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                    [class.border-red-500]="bookingForm.get('address')?.invalid && bookingForm.get('address')?.touched"
+                    placeholder="Enter your complete address"
+                  ></textarea>
+                  <div *ngIf="bookingForm.get('address')?.invalid && bookingForm.get('address')?.touched" class="text-red-500 text-sm mt-1">
+                    Address is required (minimum 10 characters)
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Purpose of Booking *</label>
+                  <textarea 
+                    formControlName="purpose"
+                    rows="4"
+                    class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600"
+                    [class.border-red-500]="bookingForm.get('purpose')?.invalid && bookingForm.get('purpose')?.touched"
+                    placeholder="e.g., Birthday party, corporate meeting, wedding reception, etc."
+                  ></textarea>
+                  <div *ngIf="bookingForm.get('purpose')?.invalid && bookingForm.get('purpose')?.touched" class="text-red-500 text-sm mt-1">
+                    Please describe the purpose (minimum 10 characters)
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 3: Add-ons -->
+              <div *ngIf="currentStep === 3" class="space-y-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Select Add-ons (Optional)</h2>
+
+                <div *ngIf="availableAddons.length === 0" class="text-center py-12 bg-gray-50 rounded-lg">
+                  <i class="fas fa-box-open text-gray-400 text-5xl mb-4"></i>
+                  <p class="text-gray-600 text-lg">No add-ons available for this room</p>
+                  <p class="text-gray-500 text-sm mt-2">You can proceed to the next step</p>
+                </div>
+
+                <div *ngIf="availableAddons.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div 
+                    *ngFor="let addon of availableAddons; let i = index"
+                    class="border-2 rounded-lg p-4 hover:border-primary-300 transition-colors"
+                    [class.border-primary-600]="selectedAddons[addon.id!] > 0"
+                    [class.bg-primary-50]="selectedAddons[addon.id!] > 0"
+                  >
+                    <div class="flex justify-between items-start mb-3">
+                      <div>
+                        <h4 class="font-semibold text-gray-900">{{ addon.name }}</h4>
+                        <p class="text-sm text-gray-600 mt-1">{{ addon.description }}</p>
+                      </div>
+                      <span class="text-lg font-bold text-primary-800">₹{{ addon.price }}</span>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                      <label class="text-sm font-medium text-gray-700">Quantity:</label >
+                      <div class="flex items-center space-x-3">
+                        <button 
+                          type="button"
+                          (click)="decrementAddon(addon.id!)"
+                          class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center"
+                          [disabled]="!selectedAddons[addon.id!] || selectedAddons[addon.id!] === 0"
+                        >
+                          <i class="fas fa-minus text-sm"></i>
+                        </button>
+                        <span class="w-10 text-center font-semibold">{{ selectedAddons[addon.id!] || 0 }}</span>
+                        <button 
+                          type="button"
+                          (click)="incrementAddon(addon.id!)"
+                          class="w-8 h-8 rounded-full bg-primary-800 hover:bg-primary-900 text-white flex items-center justify-center"
+                        >
+                          <i class="fas fa-plus text-sm"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div *ngIf="selectedAddons[addon.id!] > 0" class="mt-2 pt-2 border-t flex justify-between text-sm">
+                      <span class="text-gray-600">Subtotal:</span>
+                      <span class="font-semibold text-gray-900">₹{{ addon.price * selectedAddons[addon.id!] }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Add-ons Summary -->
+                <div *ngIf="getAddonsTotal() > 0" class="bg-gray-50 rounded-lg p-4">
+                  <div class="flex justify-between items-center">
+                    <span class="text-gray-700 font-medium">Add-ons Total:</span>
+                    <span class="text-xl font-bold text-primary-800">₹{{ getAddonsTotal() }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 4: Review & Confirm -->
+              <div *ngIf="currentStep === 4" class="space-y-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Review Your Booking</h2>
+
+                <!-- Room Summary -->
+                <div class="border rounded-lg p-6">
+                  <h3 class="text-lg font-semibold text-gray-900 mb-4">Room Details</h3>
+                  <div *ngIf="selectedRoom" class="space-y-2">
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Room:</span>
+                      <span class="font-medium">{{ selectedRoom.name }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Type:</span>
+                      <span class="font-medium">{{ selectedRoom.type }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Capacity:</span>
+                      <span class="font-medium">{{ selectedRoom.capacity }} guests</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Rate:</span>
+                      <span class="font-medium">₹{{ selectedRoom.rate_per_hour }}/hour</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Booking Details -->
+                <div class="border rounded-lg p-6">
+                  <h3 class="text-lg font-semibold text-gray-900 mb-4">Booking Details</h3>
+                  <div class="space-y-2">
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Date:</span>
+                      <span class="font-medium">{{ bookingForm.get('date')?.value | date:'mediumDate' }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Time:</span>
+                      <span class="font-medium">{{ bookingForm.get('checkInTime')?.value }} - {{ bookingForm.get('checkOutTime')?.value }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Duration:</span>
+                      <span class="font-medium">{{ duration }} hours</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Customer Details -->
+                <div class="border rounded-lg p-6">
+                  <h3 class="text-lg font-semibold text-gray-900 mb-4">Customer Information</h3>
+                  <div class="space-y-2">
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Name:</span>
+                      <span class="font-medium">{{ bookingForm.get('firstName')?.value }} {{ bookingForm.get('lastName')?.value }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Email:</span>
+                      <span class="font-medium">{{ bookingForm.get('email')?.value }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-gray-600">Phone:</span>
+                      <span class="font-medium">{{ bookingForm.get('phone')?.value }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Add-ons Summary (if any) -->
+                <div *ngIf="getSelectedAddonsList().length > 0" class="border rounded-lg p-6">
+                  <h3 class="text-lg font-semibold text-gray-900 mb-4">Selected Add-ons</h3>
+                  <div class="space-y-3">
+                    <div *ngFor="let item of getSelectedAddonsList()" class="flex justify-between items-center">
+                      <div>
+                        <span class="font-medium">{{ item.name }}</span>
+                        <span class="text-sm text-gray-600 ml-2">(Qty: {{ item.quantity }})</span>
+                      </div>
+                      <span class="font-semibold">₹{{ item.subtotal }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Total Cost -->
+                <div class="bg-primary-800 text-white rounded-lg p-6">
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="text-white text-lg">Room Charges:</span>
+                    <span class="text-2xl font-bold">₹{{ estimatedCost }}</span>
+                  </div>
+                  <div *ngIf="getAddonsTotal() > 0" class="flex justify-between items-center mb-2 text-primary-100">
+                    <span>Add-ons Charges:</span>
+                    <span class="text-xl">₹{{ getAddonsTotal() }}</span>
+                  </div>
+                  <div class="border-t border-primary-600 my-3"></div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-2xl font-semibold">Total Amount:</span>
+                    <span class="text-4xl font-bold">₹{{ getTotalCost() }}</span>
+                  </div>
+                </div>
+
+                <!-- Terms & Conditions -->
+                <div class="border border-gray-300 rounded-lg p-4">
+                  <label class="flex items-start cursor-pointer">
+                    <input 
+                      type="checkbox" 
+                      [(ngModel)]="termsAccepted"
+                      [ngModelOptions]="{standalone: true}"
+                      class="mt-1 w-5 h-5 text-primary-800 border-gray-300 rounded focus:ring-primary-600"
+                    />
+                    <span class="ml-3 text-sm text-gray-700">
+                      I accept the <a href="#" class="text-primary-800 font-medium hover:underline">terms and conditions</a> 
+                      and understand the <a href="#" class="text-primary-800 font-medium hover:underline">cancellation policy</a> *
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Navigation Buttons -->
+              <div class="flex justify-between items-center mt-8 pt-6 border-t">
+                <app-button 
+                  *ngIf="currentStep > 1"
+                  variant="outline"
+                  size="lg"
+                  type="button"
+                  (click)="previousStep()"
+                >
+                  <i class="fas fa-arrow-left mr-2"></i>Previous
+                </app-button>
+
+                <div class="flex-1"></div>
+
+                <app-button 
+                  *ngIf="currentStep < 4"
+                  variant="primary"
+                  size="lg"
+                  type="button"
+                  (click)="nextStep()"
+                  [disabled]="!canProceed()"
+                >
+                  Next<i class="fas fa-arrow-right ml-2"></i>
+                </app-button>
+
+                <app-button 
+                  *ngIf="currentStep === 4"
+                  variant="primary"
+                  size="lg"
+                  type="submit"
+                  [disabled]="submitting || !termsAccepted"
+                >
+                  <span *ngIf="!submitting">
+                     <i class="fas fa-check-circle mr-2"></i>Confirm Booking
+                  </span>
+                  <span *ngIf="submitting">
+                    <i class="fas fa-spinner fa-spin mr-2"></i>Processing...
+                  </span>
+                </app-button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div 
+      *ngIf="showSuccessModal"
+      class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
+    >
+      <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-8 text-center transform scale-100 transition-transform">
+        <div class="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
+          <i class="fas fa-check text-white text-4xl"></i>
+        </div>
+        <h2 class="text-3xl font-bold text-gray-900 mb-3">Booking Confirmed!</h2>
+        <p class="text-gray-600 mb-6">Your venue has been successfully booked. We've sent a confirmation email to {{ bookingForm.get('email')?.value }}.</p>
+        
+        <div class="bg-gray-50 rounded-lg p-4 mb-6">
+          <p class="text-sm text-gray-600 mb-1">Booking Reference</p>
+          <p class="text-2xl font-bold text-primary-800">{{ bookingCode }}</p>
+        </div>
+
+        <div class="space-y-3">
+          <app-button variant="primary" size="lg" class="w-full" (click)="viewMyBookings()">
+            <i class="fas fa-list mr-2"></i>View My Bookings
+          </app-button>
+          <app-button variant="outline" size="md" class="w-full" (click)="bookAnother()">
+            Book Another Venue
+          </app-button>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: []
+})
+export class BookingFormComponent implements OnInit {
+  // Component state
+  currentStep = 1;
+  loading = false;
+  error = '';
+  submitting = false;
+  showSuccessModal = false;
+  termsAccepted = false;
+  bookingCode = '';
+
+  // Form and data
+  bookingForm!: FormGroup;
+  selectedRoom: Room | null = null;
+  availableAddons: Addon[] = [];
+  selectedAddons: { [addonId: number]: number } = {};
+
+  // Steps configuration
+  steps: Step[] = [
+    { number: 1, title: 'Date & Time', completed: false },
+    { number: 2, title: 'Personal Info', completed: false },
+    { number: 3, title: 'Add-ons', completed: false },
+    { number: 4, title: 'Review', completed: false }
+  ];
+
+  // Time slots (8 AM to 10 PM)
+  timeSlots: string[] = [];
+  minDate = '';
+
+  // Computed values
+  get duration(): number {
+    const start = this.bookingForm.get('checkInTime')?.value;
+    const end = this.bookingForm.get('checkOutTime')?.value;
+    if (start && end) {
+      const startHour = parseInt(start.split(':')[0]);
+      const endHour = parseInt(end.split(':')[0]);
+      return Math.max(0, endHour - startHour);
+    }
+    return 0;
+  }
+
+  get estimatedCost(): number {
+    if (this.selectedRoom && this.duration > 0) {
+      return this.selectedRoom.rate_per_hour * this.duration;
+    }
+    return 0;
+  }
+
+  constructor(
+    private fb: FormBuilder,
+    private route: ActivatedRoute,
+    private router: Router,
+    private roomService: RoomService,
+    private bookingService: BookingService,
+    private authService: AuthService
+  ) { }
+
+  ngOnInit(): void {
+    this.initializeForm();
+    this.generateTimeSlots();
+    this.setMinDate();
+
+    const roomId = this.route.snapshot.paramMap.get('roomId');
+    if (roomId) {
+      this.loadRoomDetails(+roomId);
+    } else {
+      this.error = 'Invalid room ID';
+    }
+
+    // Check if room data passed via navigation state
+    const navigation = this.router.getCurrentNavigation();
+    if (navigation?.extras?.state) {
+      const room = navigation.extras.state['room'];
+      if (room) {
+        this.selectedRoom = room;
+      }
+    }
+
+    // Pre-fill user data if available
+    this.prefillUserData();
+  }
+
+  initializeForm(): void {
+    this.bookingForm = this.fb.group({
+      date: ['', Validators.required],
+      checkInTime: ['', Validators.required],
+      checkOutTime: ['', Validators.required],
+      firstName: ['', [Validators.required, Validators.minLength(2)]],
+      lastName: ['', [Validators.required, Validators.minLength(2)]],
+      email: ['', [Validators.required, Validators.email]],
+      phone: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
+      address: ['', [Validators.required, Validators.minLength(10)]],
+      purpose: ['', [Validators.required, Validators.minLength(10)]]
+    });
+  }
+
+  generateTimeSlots(): void {
+    for (let hour = 8; hour <= 22; hour++) {
+      const time = `${hour.toString().padStart(2, '0')}:00`;
+      this.timeSlots.push(time);
+    }
+  }
+
+  setMinDate(): void {
+    const today = new Date();
+    today.setDate(today.getDate() + 1); // Minimum tomorrow
+    this.minDate = today.toISOString().split('T')[0];
+  }
+
+  prefillUserData(): void {
+    const user = this.authService.getCurrentUser();
+    if (user) {
+      this.bookingForm.patchValue({
+        firstName: (user as any).first_name || user.username || '',
+        lastName: (user as any).last_name || '',
+        email: user.email || ''
+      });
+    }
+  }
+
+  loadRoomDetails(roomId: number): void {
+    this.loading = true;
+    this.error = '';
+
+    this.roomService.getRoomById(roomId).subscribe({
+      quantity: this.selectedAddons[+addonId],
+      price: addon.price,
+      subtotal: addon.price * this.selectedAddons[+addonId]
+    });
+  }
+}
+    });
+return list;
+  }
+
+onSubmit(): void {
+  if(!this.canProceed() || !this.selectedRoom || this.submitting) {
+  return;
+}
+
+this.submitting = true;
+
+// Transform form data to BookingFormData
+const formData: BookingFormData = {
+  roomId: this.selectedRoom.id!,
+  venueId: this.selectedRoom.venue_id,
+  date: this.bookingForm.get('date')?.value,
+  checkInTime: this.bookingForm.get('checkInTime')?.value,
+  checkOutTime: this.bookingForm.get('checkOutTime')?.value,
+  firstName: this.bookingForm.get('firstName')?.value,
+  lastName: this.bookingForm.get('lastName')?.value,
+  email: this.bookingForm.get('email')?.value,
+  phone: this.bookingForm.get('phone')?.value,
+  address: this.bookingForm.get('address')?.value,
+  purpose: this.bookingForm.get('purpose')?.value,
+  selectedAddons: []
+};
+
+// Add selected addons
+Object.keys(this.selectedAddons).forEach(addonId => {
+  if (this.selectedAddons[+addonId] > 0) {
+    const addon = this.availableAddons.find(a => a.id === +addonId);
+    if (addon) {
+      formData.selectedAddons.push({
+        addon_id: addon.id!,
+        quantity: this.selectedAddons[+addonId],
+        name: addon.name,
+        price: addon.price
+      });
+    }
+  }
+});
+
+// Get current user ID
+const user = this.authService.getCurrentUser();
+if (!user || !user.id) {
+  alert('User not authenticated. Please log in again.');
+  this.submitting = false;
+  return;
+}
+
+// Submit booking
+this.bookingService.createBooking(formData, user.id).subscribe({
+  next: (booking) => {
+    this.bookingCode = booking.booking_code || `BK${booking.id}`;
+    this.submitting = false;
+    this.showSuccessModal = true;
+  },
+  error: (err) => {
+    console.error('Booking error:', err);
+    alert('Failed to create booking: ' + (err.error?.detail || 'Please try again'));
+    this.submitting = false;
+  }
+});
+  }
+
+viewMyBookings(): void {
+  this.router.navigate(['/customer/bookings']);
+}
+
+bookAnother(): void {
+  this.router.navigate(['/customer/venues']);
+}
+
+goToVenues(): void {
+  this.router.navigate(['/customer/venues']);
+}
+}

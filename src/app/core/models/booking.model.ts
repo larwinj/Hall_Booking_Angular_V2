@@ -1,53 +1,86 @@
+// Backend API Response Models
 export interface Booking {
+  id: number;
+  room_id: number;
+  start_time: string;  // ISO datetime string
+  end_time: string;    // ISO datetime string
+  status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
+  total_cost: number;
+  booking_code: string;
+  rescheduled: boolean;
+  created_at: string;
+  updated_at: string;
+
+  // Populated from relationships
+  room?: any;
+  customers?: BookingCustomer[];
+  addons?: BookingAddon[];
+}
+
+export interface BookingCustomer {
   id?: number;
-  userId: number;
-  venueId: number;
+  booking_id?: number;
+  user_id: number;
+  first_name: string;
+  last_name: string;
+  email: string;
+  address: string;
+  phone: string;
+}
+
+export interface BookingAddon {
+  id?: number;
+  booking_id?: number;
+  addon_id: number;
+  quantity: number;
+  subtotal: number;
+}
+
+// Frontend Form Models
+export interface BookingFormData {
   roomId: number;
-  date: string;
-  checkInTime: string;
-  checkOutTime: string;
+  venueId: number;
+  date: string;  // YYYY-MM-DD
+  checkInTime: string;  // HH:MM
+  checkOutTime: string;  // HH:MM
   firstName: string;
   lastName: string;
   email: string;
-  mobileNumber: string;
+  phone: string;
   address: string;
   purpose: string;
-  beverage: 'yes' | 'no';
-  beverages?: BeverageSelection;
-  bookedOn?: string;
-  totalCost: number;
-  status: 'booked' | 'completed' | 'cancelled' | 'pending';
-  createdAt?: Date;
-  updatedAt?: Date;
-  
-  // Additional fields for display
-  venueName?: string;
-  roomName?: string;
-  customerName?: string;
+  selectedAddons: { addon_id: number; quantity: number; name?: string; price?: number }[];
 }
 
-export interface BeverageSelection {
-  tea?: number;
-  coffee?: number;
-  juice?: number;
-  water?: number;
-  snacks?: number;
+// Backend API Request Models
+export interface BookingCreateRequest {
+  room_id: number;
+  start_time: string;  // ISO datetime: "2024-12-15T14:00:00Z"
+  end_time: string;    // ISO datetime: "2024-12-15T18:00:00Z"
+  customers: {
+    user_id: number;
+    first_name: string;
+    last_name: string;
+    email: string;
+    address: string;
+    phone: string;
+  }[];
+  addons: {
+    addon_id: number;
+    quantity: number;
+  }[];
 }
 
-export interface BookingRequest {
-  venueId: number;
-  roomId: number;
-  date: string;
-  checkInTime: string;
-  checkOutTime: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  mobileNumber: string;
-  address: string;
-  purpose: string;
-  beverage: 'yes' | 'no';
-  beverages?: BeverageSelection;
+export interface BookingRescheduleRequest {
+  new_date: string;  // YYYY-MM-DD
+  new_start_time: string;  // HH:MM
+  new_end_time: string;    // HH:MM
+  new_room_id?: number;
+  reason?: string;
+}
+
+export interface BookingCancelRequest {
+  reason: string;
 }
 
 export interface BookingStats {

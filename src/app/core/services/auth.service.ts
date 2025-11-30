@@ -7,6 +7,8 @@ import { Router } from '@angular/router';
 import { User, UserCreate, TokenPair, LoginRequest, RegisterRequest, UserProfile, ModeratorRegistration, VenueCreate } from '../models/user.model';
 import { ApiResponse } from '../models/common.model';
 
+export type { User, UserCreate, TokenPair, LoginRequest, RegisterRequest, UserProfile, ModeratorRegistration, VenueCreate };
+
 @Injectable({
   providedIn: 'root'
 })
@@ -14,7 +16,7 @@ export class AuthService {
   private readonly JWT_TOKEN = 'jwt_token';
   private readonly REFRESH_TOKEN = 'refresh_token';
   private readonly USER_DATA = 'user_data';
-  private readonly API_BASE_URL = 'https://w8fshmjw-8000.inc1.devtunnels.ms';
+  private readonly API_BASE_URL = 'http://127.0.0.1:8000';
   
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
@@ -44,17 +46,16 @@ export class AuthService {
           const userInfo = this.decodeToken(tokenPair.access_token);
           console.log('Decoded token info:', userInfo); // Debug log
           if (userInfo) {
-            // Backend doesn't include role in JWT, but sets a user_role cookie
-            // Get role from cookie
-            const cookieRole = this.getRoleFromCookie();
-            const role = this.validateRole(cookieRole) || 'customer';
-            console.log('Extracted role from cookie:', cookieRole, 'validated as:', role); // Debug log
+            // Extract role directly from JWT token
+            const role = this.validateRole(userInfo.role) || 'customer';
+            console.log('Extracted role from JWT token:', userInfo.role, 'validated as:', role); // Debug log
             
             const user: User = {
               id: userInfo.sub,
               email: credentials.email,
               role: role,
-              is_active: true
+              is_active: true,
+              assigned_venue_id: userInfo.assigned_venue_id ? parseInt(userInfo.assigned_venue_id) : undefined
             };
             console.log('Created user object:', user); // Debug log
             this.currentUserSubject.next(user);
@@ -284,6 +285,16 @@ export class AuthService {
     if (token && userData && !this.isTokenExpired(token)) {
       try {
         const user: User = JSON.parse(userData);
+        // Validate and restore role and venue from JWT token
+        const decodedToken = this.decodeToken(token);
+        if (decodedToken) {
+          if (decodedToken.role) {
+            user.role = this.validateRole(decodedToken.role) || user.role;
+          }
+          if (decodedToken.assigned_venue_id) {
+            user.assigned_venue_id = parseInt(decodedToken.assigned_venue_id);
+          }
+        }
         this.currentUserSubject.next(user);
       } catch (error) {
         console.error('Error parsing user data from storage:', error);
@@ -304,25 +315,6 @@ export class AuthService {
       return payload.exp < currentTime;
     } catch (error) {
       return true;
-    }
-  }
-
-  /**
-   * Get user role from cookie (set by backend)
-   */
-  private getRoleFromCookie(): string | null {
-    try {
-      const cookies = document.cookie.split(';');
-      for (let cookie of cookies) {
-        const [name, value] = cookie.trim().split('=');
-        if (name === 'user_role') {
-          return decodeURIComponent(value);
-        }
-      }
-      return null;
-    } catch (error) {
-      console.error('Error reading role from cookie:', error);
-      return null;
     }
   }
 

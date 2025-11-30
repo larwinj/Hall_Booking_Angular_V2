@@ -1,58 +1,51 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import {
+  Booking,
+  BookingFormData,
+  BookingCreateRequest,
+  BookingRescheduleRequest,
+  BookingCancelRequest
+} from '../models/booking.model';
 
-export interface Booking {
-  id?: number;
-  room_id: number;
-  user_id?: number;
-  start_time: string;
-  end_time: string;
-  status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
-  total_cost: number;
-  booking_code: string;
-  notes?: string;
-  created_at?: string;
-  updated_at?: string;
-  addons?: BookingAddon[];
-  room?: any; // Will be populated from room service
-  user?: any; // Will be populated from user service
-}
-
-export interface BookingAddon {
-  addon_id: number;
-  quantity: number;
-  subtotal: number;
-}
-
-export interface BookingCreate {
-  room_id: number;
-  start_time: string;
-  end_time: string;
-  addons?: { addon_id: number; quantity: number }[];
-  notes?: string;
-}
-
-export interface BookingUpdate {
-  start_time?: string;
-  end_time?: string;
-  notes?: string;
-}
+// Re-export for convenience (use type-only export for TypeScript isolated modules)
+export type { Booking, BookingFormData } from '../models/booking.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class BookingService {
-  private readonly API_BASE_URL = 'http://localhost:8000';
+  private readonly API_BASE_URL = 'http://127.0.0.1:8000';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   /**
-   * Create new booking
+   * Transform form data to backend API format and create booking
    * [POST] /bookings
    */
-  createBooking(booking: BookingCreate): Observable<Booking> {
-    return this.http.post<Booking>(`${this.API_BASE_URL}/bookings`, booking);
+  createBooking(formData: BookingFormData, userId: number): Observable<Booking> {
+    const bookingRequest: BookingCreateRequest = {
+      room_id: formData.roomId,
+      start_time: this.combineDateTime(formData.date, formData.checkInTime),
+      end_time: this.combineDateTime(formData.date, formData.checkOutTime),
+      customers: [
+        {
+          user_id: userId,
+          first_name: formData.firstName,
+          last_name: formData.lastName,
+          email: formData.email,
+          address: formData.address,
+          phone: formData.phone
+        }
+      ],
+      addons: formData.selectedAddons.map(addon => ({
+        addon_id: addon.addon_id,
+        quantity: addon.quantity
+      }))
+    };
+
+    return this.http.post<Booking>(`${this.API_BASE_URL}/bookings`, bookingRequest);
   }
 
   /**
@@ -81,34 +74,48 @@ export class BookingService {
 
   /**
    * Reschedule booking
-   * [PUT] /bookings/{id}/reschedule
+   * [POST] /bookings/{id}/reschedule
    */
-  rescheduleBooking(id: number, update: BookingUpdate): Observable<Booking> {
-    return this.http.put<Booking>(`${this.API_BASE_URL}/bookings/${id}/reschedule`, update);
+  rescheduleBooking(id: number, request: BookingRescheduleRequest): Observable<any> {
+    return this.http.post(`${this.API_BASE_URL}/bookings/${id}/reschedule`, request);
   }
 
   /**
    * Cancel booking
    * [POST] /bookings/{id}/cancel
-   */
-  cancelBooking(id: number, reason: string): Observable<Booking> {
-    return this.http.post<Booking>(`${this.API_BASE_URL}/bookings/${id}/cancel`, { reason });
+  */
+  cancelBooking(id: number, request: BookingCancelRequest): Observable<any> {
+    return this.http.post(`${this.API_BASE_URL}/bookings/${id}/cancel`, request);
   }
 
   /**
-   * Complete booking (moderator/admin)
+   * Complete booking (mark as completed)
    * [POST] /bookings/{id}/complete
    */
-  completeBooking(id: number): Observable<Booking> {
-    return this.http.post<Booking>(`${this.API_BASE_URL}/bookings/${id}/complete`, {});
+  completeBooking(id: number): Observable<any> {
+    return this.http.post(`${this.API_BASE_URL}/bookings/${id}/complete`, {});
   }
 
   /**
-   * Get booking conflicts for a room
-   * [GET] /bookings/conflicts?room_id={room_id}&start_time={start}&end_time={end}
+   * Helper: Combine date (YYYY-MM-DD) and time (HH:MM) into ISO datetime string
+   * Returns format: "2024-12-15T14:00:00Z"
    */
-  checkConflicts(roomId: number, startTime: string, endTime: string): Observable<Booking[]> {
-    const params = `room_id=${roomId}&start_time=${startTime}&end_time=${endTime}`;
-    return this.http.get<Booking[]>(`${this.API_BASE_URL}/bookings/conflicts?${params}`);
+  private combineDateTime(date: string, time: string): string {
+    // Combine date and time
+    const datetime = `${date}T${time}:00`;
+
+    // Create Date object and convert to UTC ISO string
+    const dateObj = new Date(datetime);
+    return dateObj.toISOString();
+  }
+
+  /**
+   * Format booking datetime for display
+   */
+  formatDateTimeDisplay(isoString: string): { date: string; time: string } {
+    const dateObj = new Date(isoString);
+    const date = dateObj.toLocaleDateString();
+    const time = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return { date, time };
   }
 }

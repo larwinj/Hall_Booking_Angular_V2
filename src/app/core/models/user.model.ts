@@ -5,6 +5,12 @@ export interface User {
   is_active: boolean;
   assigned_venue_id?: number;
   token_version?: number;
+  full_name?: string;
+  phone?: string;
+  company_name?: string;
+  city?: string;
+  state?: string;
+  address?: string;
 }
 
 export interface UserCreate {

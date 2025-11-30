@@ -4,7 +4,9 @@ export interface Venue {
   description: string;
   address: string;
   city: string;
-  state?: string;
+  state: string;
+  country: string;
+  postal_code: string;
   zipCode?: string;
   images?: string[];
   ownerId: number; // Moderator/Owner ID

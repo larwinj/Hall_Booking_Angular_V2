@@ -16,7 +16,7 @@ export const routes: Routes = [
     path: 'venues',
     loadComponent: () => import('./features/public/venues/venues.component').then(m => m.VenuesComponent)
   },
-  
+
   // Auth routes (only for non-authenticated users)
   {
     path: 'auth',
@@ -53,6 +53,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/customer/venues/venues.component').then(m => m.VenuesComponent)
       },
       {
+        path: 'rooms/:id',
+        loadComponent: () => import('./features/customer/room-details/room-details.component').then(m => m.RoomDetailsComponent)
+      },
+      {
         path: 'venues/:id',
         loadComponent: () => import('./features/customer/venue-details/venue-details.component').then(m => m.VenueDetailsComponent)
       },
@@ -61,7 +65,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/customer/bookings/bookings.component').then(m => m.BookingsComponent)
       },
       {
-        path: 'book/:venueId/:roomId',
+        path: 'book/:roomId',
         loadComponent: () => import('./features/customer/booking-form/booking-form.component').then(m => m.BookingFormComponent)
       },
       {

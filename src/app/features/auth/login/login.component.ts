@@ -279,9 +279,9 @@ export class LoginComponent implements OnInit {
   // Development helper method
   quickLogin(role: 'customer' | 'moderator' | 'admin'): void {
     const testCredentials = {
-      customer: { email: 'customer@test.com', password: 'password123' },
-      moderator: { email: 'moderator@test.com', password: 'password123' },
-      admin: { email: 'admin@test.com', password: 'password123' }
+      customer: { email: 'customer_2@gmail.com', password: 'Test@123' },
+      moderator: { email: 'venue_3@gmail.com', password: 'Test@123' },
+      admin: { email: 'admin_1@gmail.com', password: 'Test@123' }
     };
 
     this.loginForm.patchValue(testCredentials[role]);
