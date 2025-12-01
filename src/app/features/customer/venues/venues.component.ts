@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -149,8 +149,7 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div 
                 *ngFor="let room of (filteredRooms || allRooms)" 
-                class="bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden cursor-pointer"
-                (click)="viewRoomDetails(room)"
+                class="bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden"
               >
                 <!-- Room Image -->
                 <div class="relative h-48 bg-gray-200">
@@ -204,7 +203,7 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                     variant="primary" 
                     size="sm" 
                     class="w-full"
-                    (click)="viewRoomDetails(room); $any($event).stopPropagation()"
+                    (click)="viewRoomDetails(room)"
                   >
                     View Details
                   </app-button>
@@ -217,8 +216,7 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
           <div *ngIf="!loading && !error && viewMode === 'list' && (filteredRooms || allRooms).length > 0" class="space-y-4">
             <div 
               *ngFor="let room of (filteredRooms || allRooms)" 
-              class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden cursor-pointer"
-              (click)="viewRoomDetails(room)"
+              class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden"
             >
               <div class="flex flex-col sm:flex-row">
                 <!-- Room Image -->
@@ -275,7 +273,7 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                   <app-button 
                     variant="primary" 
                     size="md"
-                    (click)="viewRoomDetails(room); $any($event).stopPropagation()"
+                    (click)="viewRoomDetails(room)"
                   >
                <i class="fas fa-arrow-right mr-2"></i>View Details & Book
                   </app-button>
@@ -313,7 +311,8 @@ export class VenuesComponent implements OnInit {
   constructor(
     private roomService: RoomService,
     private searchService: SearchService,
-    private router: Router
+    private router: Router,
+    private cd: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -328,11 +327,13 @@ export class VenuesComponent implements OnInit {
       next: (rooms) => {
         this.allRooms = rooms;
         this.loading = false;
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error('Error loading rooms:', err);
         this.error = 'Failed to load rooms. Please try again.';
         this.loading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -379,6 +380,7 @@ export class VenuesComponent implements OnInit {
       next: (rooms) => {
         this.filteredRooms = rooms;
         this.loading = false;
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error('Error searching rooms:', err);
@@ -386,6 +388,7 @@ export class VenuesComponent implements OnInit {
         this.loading = false;
         // Fallback to client-side filtering
         this.applyClientSideFilters();
+        this.cd.detectChanges();
       }
     });
   }

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 
@@ -392,7 +392,8 @@ export class BookingsComponent implements OnInit {
     private bookingService: BookingService,
     private roomService: RoomService,
     private venueService: VenueService,
-    private router: Router
+    private router: Router,
+    private cd: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -411,11 +412,13 @@ export class BookingsComponent implements OnInit {
         this.updateTabCounts();
         this.filterBookings();
         this.loading = false;
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error('Error loading bookings:', err);
         this.error = 'Failed to load bookings. Please try again.';
         this.loading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -527,10 +530,12 @@ export class BookingsComponent implements OnInit {
             alert('Booking cancelled successfully');
             this.closeDetailsModal();
             this.loadBookings();
+            this.cd.detectChanges();
           },
           error: (err) => {
             console.error('Cancel error:', err);
             alert('Failed to cancel booking: ' + (err.error?.detail || 'Please try again'));
+            this.cd.detectChanges();
           }
         });
       }

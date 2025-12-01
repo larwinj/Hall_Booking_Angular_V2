@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ApplicationRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -15,9 +15,9 @@ import { User } from './core/models/user.model';
   standalone: true,
   imports: [
     CommonModule,
-    RouterOutlet, 
-    NavbarComponent, 
-    AdminSidebarComponent, 
+    RouterOutlet,
+    NavbarComponent,
+    AdminSidebarComponent,
     ModeratorSidebarComponent
   ],
   templateUrl: './app.html',
@@ -29,13 +29,14 @@ export class App implements OnInit, OnDestroy {
   currentRoute = '';
   showNavbar = true;
   layoutType: 'navbar' | 'admin-sidebar' | 'moderator-sidebar' | 'none' = 'navbar';
-  
+
   private destroy$ = new Subject<void>();
 
   constructor(
     private authService: AuthService,
-    private router: Router
-  ) {}
+    private router: Router,
+    private appRef: ApplicationRef
+  ) { }
 
   ngOnInit(): void {
     // Subscribe to user changes
@@ -46,7 +47,7 @@ export class App implements OnInit, OnDestroy {
         this.updateLayoutType();
       });
 
-    // Subscribe to route changes
+    // Subscribe to route changes with explicit change detection
     this.router.events
       .pipe(
         filter(event => event instanceof NavigationEnd),
@@ -55,6 +56,8 @@ export class App implements OnInit, OnDestroy {
       .subscribe((event: NavigationEnd) => {
         this.currentRoute = event.url;
         this.updateLayoutType();
+        // Trigger change detection to ensure view updates
+        setTimeout(() => this.appRef.tick(), 0);
       });
   }
 
@@ -78,5 +81,12 @@ export class App implements OnInit, OnDestroy {
       this.layoutType = 'navbar';
       this.showNavbar = true;
     }
+  }
+
+  onActivate(component: any): void {
+    // Scroll to top on route change
+    window.scrollTo(0, 0);
+    // Trigger change detection to ensure view updates
+    setTimeout(() => this.appRef.tick(), 0);
   }
 }
