@@ -36,14 +36,26 @@ export class RoomService {
     }
 
     /**
-     * Get addons for a specific room or venue
-     * [GET] /addons?room_id={roomId} or /addons?venue_id={venueId}
+     * Get addons for a specific room
+     * [GET] /addons/by-room/{roomId}
      */
     getAddonsByRoom(roomId: number): Observable<Addon[]> {
-        return this.http.get<Addon[]>(`${this.API_BASE_URL}/addons?room_id=${roomId}`);
+        return this.http.get<Addon[]>(`${this.API_BASE_URL}/addons/by-room/${roomId}`);
     }
 
     getAddonsByVenue(venueId: number): Observable<Addon[]> {
         return this.http.get<Addon[]>(`${this.API_BASE_URL}/addons?venue_id=${venueId}`);
+    }
+
+    /**
+     * Check if room is available for booking
+     * [POST] /rooms/{roomId}/check-availability
+     */
+    checkAvailability(roomId: number, date: string, startTime: string, endTime: string): Observable<any> {
+        return this.http.post(`${this.API_BASE_URL}/rooms/${roomId}/check-availability`, {
+            date,
+            start_time: startTime,
+            end_time: endTime
+        });
     }
 }

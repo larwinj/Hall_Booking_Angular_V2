@@ -70,6 +70,13 @@ import { ButtonComponent } from '../../shared/components/button/button.component
               >
                 My Bookings
               </a>
+              <a 
+                routerLink="/customer/wallet"
+                class="text-gray-700 hover:text-primary-800 transition-colors duration-300 px-3 py-2 rounded-md text-base font-medium flex items-center"
+                routerLinkActive="text-primary-800"
+              >
+                Wallet
+              </a>
             </ng-container>
 
             <!-- Auth Buttons -->
@@ -191,6 +198,14 @@ import { ButtonComponent } from '../../shared/components/button/button.component
             >
               My Bookings
             </a>
+            <a 
+              routerLink="/customer/wallet"
+              class="block px-3 py-2 text-gray-700 hover:text-primary-800 rounded-md text-sm font-medium"
+              (click)="closeMobileMenu()"
+            >
+              <i class="fas fa-wallet mr-1 text-sm"></i>
+              Wallet
+            </a>
           </ng-container>
 
           <!-- Mobile Auth -->
@@ -258,7 +273,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   constructor(
     private authService: AuthService,
     private router: Router
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.authService.currentUser$
@@ -325,8 +340,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
     if (this.currentUser) {
       // Use first two characters of email before @ symbol
       const emailParts = this.currentUser.email.split('@')[0];
-      return emailParts.length >= 2 ? 
-        emailParts.substring(0, 2).toUpperCase() : 
+      return emailParts.length >= 2 ?
+        emailParts.substring(0, 2).toUpperCase() :
         emailParts.charAt(0).toUpperCase() + 'U';
     }
     return '';
@@ -337,8 +352,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
       // Extract name from email (part before @)
       const emailName = this.currentUser.email.split('@')[0];
       // Capitalize first letter and replace dots/underscores with spaces
-      return emailName.charAt(0).toUpperCase() + 
-             emailName.slice(1).replace(/[._]/g, ' ');
+      return emailName.charAt(0).toUpperCase() +
+        emailName.slice(1).replace(/[._]/g, ' ');
     }
     return '';
   }

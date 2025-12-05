@@ -55,8 +55,9 @@ export interface BookingFormData {
 // Backend API Request Models
 export interface BookingCreateRequest {
   room_id: number;
-  start_time: string;  // ISO datetime: "2024-12-15T14:00:00Z"
-  end_time: string;    // ISO datetime: "2024-12-15T18:00:00Z"
+  date: string; // YYYY-MM-DD format
+  start_time: string; // HH:MM format
+  end_time: string; // HH:MM format
   customers: {
     user_id: number;
     first_name: string;

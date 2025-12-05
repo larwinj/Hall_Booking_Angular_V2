@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { RevenueService } from '../../../core/services/revenue.service';
@@ -226,8 +226,9 @@ export class RevenueComponent implements OnInit {
     private revenueService: RevenueService,
     private bookingService: BookingService,
     private venueService: VenueService,
-    private authService: AuthService
-  ) {}
+    private authService: AuthService,
+    private cd: ChangeDetectorRef
+  ) { }
 
   ngOnInit(): void {
     this.loadRevenueData();
@@ -235,7 +236,8 @@ export class RevenueComponent implements OnInit {
 
   loadRevenueData(): void {
     this.isLoading = true;
-    
+    this.cd.detectChanges();
+
     // Get current user
     this.authService.currentUser$.subscribe(user => {
       this.currentUser = user;
@@ -244,30 +246,36 @@ export class RevenueComponent implements OnInit {
         this.venueService.getRoomsByVenue(user.assigned_venue_id).subscribe({
           next: (rooms) => {
             this.rooms = rooms;
-            
+
             // Load all bookings
             this.bookingService.getAllBookings().subscribe({
               next: (data) => {
                 // Filter bookings to only those for rooms in this moderator's venue
                 this.bookings = data
                   .filter(b => this.rooms.some(r => r.id === b.room_id))
-                  .sort((a, b) => 
+                  .sort((a, b) =>
                     new Date(b.start_time).getTime() - new Date(a.start_time).getTime()
                   );
                 this.calculateStats();
                 this.isLoading = false;
+                this.cd.detectChanges();
               },
               error: (err) => {
                 console.error('Error loading bookings:', err);
                 this.isLoading = false;
+                this.cd.detectChanges();
               }
             });
           },
           error: (err) => {
             console.error('Error loading rooms:', err);
             this.isLoading = false;
+            this.cd.detectChanges();
           }
         });
+      } else {
+        this.isLoading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -278,7 +286,7 @@ export class RevenueComponent implements OnInit {
       completedBookings: this.bookings.filter(b => b.status === 'completed').length,
       pendingBookings: this.bookings.filter(b => b.status === 'pending').length,
       cancelledBookings: this.bookings.filter(b => b.status === 'cancelled').length,
-      averageValue: this.bookings.length > 0 ? 
+      averageValue: this.bookings.length > 0 ?
         this.bookings.reduce((sum, b) => sum + b.total_cost, 0) / this.bookings.length : 0
     };
   }
@@ -291,7 +299,7 @@ export class RevenueComponent implements OnInit {
 
   getRevenuePercentage(status: string): number {
     const revenue = this.getRevenueByStatus(status);
-    return this.revenueStats.totalRevenue > 0 ? 
+    return this.revenueStats.totalRevenue > 0 ?
       (revenue / this.revenueStats.totalRevenue) * 100 : 0;
   }
 

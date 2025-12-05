@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
@@ -105,6 +105,7 @@ interface Step {
                     type="date"
                     formControlName="date"
                     [min]="minDate"
+                    (change)="checkAvailability()"
                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     [class.border-red-500]="bookingForm.get('date')?.invalid && bookingForm.get('date')?.touched"
                   />
@@ -119,6 +120,7 @@ interface Step {
                   </label>
                   <select
                     formControlName="checkInTime"
+                    (change)="checkAvailability()"
                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     [class.border-red-500]="bookingForm.get('checkInTime')?.invalid && bookingForm.get('checkInTime')?.touched"
                   >
@@ -138,6 +140,7 @@ interface Step {
                   </label>
                   <select
                     formControlName="checkOutTime"
+                    (change)="checkAvailability()"
                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     [class.border-red-500]="bookingForm.get('checkOutTime')?.invalid && bookingForm.get('checkOutTime')?.touched"
                   >
@@ -155,6 +158,32 @@ interface Step {
                     <p class="text-2xl font-bold text-green-700">{{ duration }} hours</p>
                     <p class="text-lg font-semibold text-gray-900 mt-2">₹{{ estimatedCost }}</p>
                   </div>
+                </div>
+              </div>
+
+              <!-- Availability Check Status -->
+              <div *ngIf="checkingAvailability" class="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-center">
+                <i class="fas fa-spinner fa-spin text-blue-600 mr-3"></i>
+                <span class="text-blue-800">Checking availability...</span>
+              </div>
+
+              <!-- Availability Error (Collision Detected) -->
+              <div *ngIf="availabilityError && !checkingAvailability" class="bg-red-50 border border-red-300 rounded-lg p-4">
+                <div class="flex items-start">
+                  <i class="fas fa-exclamation-triangle text-red-600 text-xl mr-3 mt-0.5"></i>
+                  <div class="flex-1">
+                    <p class="font-semibold text-red-800 mb-1">Booking Conflict</p>
+                    <p class="text-red-700 text-sm">{{ availabilityError }}</p>
+                    <p class="text-red-600 text-xs mt-2">Please select a different date or time.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Availability Success -->
+              <div *ngIf="availabilityChecked && !availabilityError && !checkingAvailability" class="bg-green-50 border border-green-300 rounded-lg p-4">
+                <div class="flex items-center">
+                  <i class="fas fa-check-circle text-green-600 text-xl mr-3"></i>
+                  <span class="text-green-800 font-medium">Room is available for your selected time!</span>
                 </div>
               </div>
             </div>
@@ -503,6 +532,12 @@ export class BookingFormComponent implements OnInit {
   showSuccessModal = false;
   termsAccepted = false;
   bookingCode = '';
+  isNavigating = false; // Prevent double-clicking Next button
+
+  // Availability checking
+  checkingAvailability = false;
+  availabilityError = '';
+  availabilityChecked = false;
 
   // Form and data
   bookingForm!: FormGroup;
@@ -547,7 +582,8 @@ export class BookingFormComponent implements OnInit {
     private router: Router,
     private roomService: RoomService,
     private bookingService: BookingService,
-    private authService: AuthService
+    private authService: AuthService,
+    private cd: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -560,6 +596,7 @@ export class BookingFormComponent implements OnInit {
       this.loadRoomDetails(+roomId);
     } else {
       this.error = 'Invalid room ID';
+      this.cd.detectChanges();
     }
 
     // Check if room data passed via navigation state
@@ -568,6 +605,7 @@ export class BookingFormComponent implements OnInit {
       const room = navigation.extras.state['room'];
       if (room) {
         this.selectedRoom = room;
+        this.cd.detectChanges();
       }
     }
 
@@ -616,17 +654,20 @@ export class BookingFormComponent implements OnInit {
   loadRoomDetails(roomId: number): void {
     this.loading = true;
     this.error = '';
+    this.cd.detectChanges();
 
     this.roomService.getRoomById(roomId).subscribe({
       next: (room) => {
         this.selectedRoom = room;
         this.loading = false;
         this.loadAddons(roomId);
+        this.cd.detectChanges();
       },
       error: (err: any) => {
         console.error('Error loading room:', err);
         this.error = 'Failed to load room details. Please try again.';
         this.loading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -634,13 +675,63 @@ export class BookingFormComponent implements OnInit {
   loadAddons(roomId: number): void {
     this.roomService.getAddonsByRoom(roomId).subscribe({
       next: (addons) => {
-        this.availableAddons = addons.filter(a => a.is_active);
+        this.availableAddons = addons;
+        console.log('Loaded addons for room', roomId, ':', addons);
+        this.cd.detectChanges();
       },
       error: (err: any) => {
         console.error('Error loading addons:', err);
         // Don't show error, just continue without addons
+        this.availableAddons = [];
       }
     });
+  }
+
+  checkAvailability(): void {
+    const date = this.bookingForm.get('date')?.value;
+    const checkInTime = this.bookingForm.get('checkInTime')?.value;
+    const checkOutTime = this.bookingForm.get('checkOutTime')?.value;
+
+    // Only check if all required fields are filled and we have a room
+    if (!date || !checkInTime || !checkOutTime || !this.selectedRoom) {
+      this.availabilityChecked = false;
+      return;
+    }
+
+    // Validate time order
+    if (checkOutTime <= checkInTime) {
+      this.availabilityError = 'Check-out time must be after check-in time';
+      this.availabilityChecked = false;
+      return;
+    }
+
+    this.checkingAvailability = true;
+    this.availabilityError = '';
+    this.availabilityChecked = false;
+
+    this.roomService.checkAvailability(this.selectedRoom.id!, date, checkInTime, checkOutTime)
+      .subscribe({
+        next: (response: any) => {
+          this.checkingAvailability = false;
+          if (response.available) {
+            this.availabilityError = '';
+            this.availabilityChecked = true;
+            console.log('Room is available:', response.message);
+          } else {
+            this.availabilityError = response.message || response.error || 'This time slot is not available';
+            this.availabilityChecked = false;
+            console.log('Room not available:', response);
+          }
+          this.cd.detectChanges();
+        },
+        error: (err: any) => {
+          console.error('Error checking availability:', err);
+          this.availabilityError = 'Error checking availability. Please try again.';
+          this.checkingAvailability = false;
+          this.availabilityChecked = false;
+          this.cd.detectChanges();
+        }
+      });
   }
 
   canProceed(): boolean {
@@ -649,7 +740,9 @@ export class BookingFormComponent implements OnInit {
         return (this.bookingForm.get('date')?.valid ?? false) &&
           (this.bookingForm.get('checkInTime')?.valid ?? false) &&
           (this.bookingForm.get('checkOutTime')?.valid ?? false) &&
-          this.duration > 0;
+          this.duration > 0 &&
+          !this.availabilityError && // No collision detected
+          this.availabilityChecked; // Availability has been checked
       case 2:
         return (this.bookingForm.get('firstName')?.valid ?? false) &&
           (this.bookingForm.get('lastName')?.valid ?? false) &&
@@ -667,14 +760,31 @@ export class BookingFormComponent implements OnInit {
   }
 
   nextStep(): void {
+    console.log('nextStep() called - Current step:', this.currentStep, 'canProceed:', this.canProceed(), 'isNavigating:', this.isNavigating);
+
+    // Prevent double-clicking
+    if (this.isNavigating) {
+      console.log('Navigation already in progress, ignoring...');
+      return;
+    }
+
     if (this.canProceed()) {
+      this.isNavigating = true;
       this.steps[this.currentStep - 1].completed = true;
       this.currentStep++;
+      console.log('Moving to step:', this.currentStep);
+
+      // Reset navigation flag after a short delay
+      setTimeout(() => {
+        this.isNavigating = false;
+        console.log('Navigation flag reset');
+      }, 300);
     } else {
       // Mark all fields as touched to show errors
       Object.keys(this.bookingForm.controls).forEach(key => {
         this.bookingForm.get(key)?.markAsTouched();
       });
+      console.log('Cannot proceed from step:', this.currentStep);
     }
   }
 
@@ -777,16 +887,21 @@ export class BookingFormComponent implements OnInit {
     }
 
     // Submit booking
+    console.log('Submitting booking with formData:', formData);
     this.bookingService.createBooking(formData, user.id).subscribe({
       next: (booking: any) => {
+        console.log('Booking created successfully:', booking);
         this.bookingCode = booking.booking_code || `BK${booking.id}`;
         this.submitting = false;
         this.showSuccessModal = true;
+        console.log('Success modal should show, bookingCode:', this.bookingCode);
+        this.cd.detectChanges(); // Force change detection
       },
       error: (err: any) => {
         console.error('Booking error:', err);
         alert('Failed to create booking: ' + (err.error?.detail || 'Please try again'));
         this.submitting = false;
+        this.cd.detectChanges();
       }
     });
   }

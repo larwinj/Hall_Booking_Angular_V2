@@ -170,6 +170,9 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                 <!-- Room Details -->
                 <div class="p-4">
                   <h3 class="text-lg font-semibold text-gray-900 mb-1">{{ room.name }}</h3>
+                  <p class="text-sm text-primary-800 font-medium mb-1" *ngIf="room.venue_name">
+                    <i class="fas fa-map-marker-alt mr-1"></i>{{ room.venue_name }}
+                  </p>
                   <p class="text-sm text-gray-600 mb-3">{{ room.type }}</p>
                   
                   <div class="flex items-center justify-between text-sm text-gray-600 mb-3">
@@ -178,9 +181,9 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                       <span>{{ room.capacity }} guests</span>
                     </div>
                     <div class="flex items-center">
-                      <i class="fas fa-check-circle mr-1 text-green-500"></i>
-                      <span *ngIf="room.is_active">Available</span>
-                      <span *ngIf="!room.is_active" class="text-red-500">Not Available</span>
+                      <i class="fas mr-1" [class.fa-check-circle]="room.status !== false" [class.fa-times-circle]="room.status === false" [class.text-green-500]="room.status !== false" [class.text-red-500]="room.status === false"></i>
+                      <span *ngIf="room.status !== false" class="text-green-500">Available</span>
+                      <span *ngIf="room.status === false" class="text-red-500">Not Available</span>
                     </div>
                   </div>
 
@@ -237,6 +240,9 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                   <div class="flex justify-between items-start mb-2">
                     <div>
                       <h3 class="text-xl font-semibold text-gray-900 mb-1">{{ room.name }}</h3>
+                      <p class="text-sm text-primary-800 font-medium mb-1" *ngIf="room.venue_name">
+                        <i class="fas fa-map-marker-alt mr-1"></i>{{ room.venue_name }}
+                      </p>
                       <p class="text-gray-600">{{ room.type }}</p>
                     </div>
                     <div class="text-right">
@@ -252,9 +258,9 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                       <i class="fas fa-users mr-2 text-primary-800"></i>
                       <span>{{ room.capacity }} guests</span>
                     </div>
-                    <div class="flex items-center" [class.text-green-600]="room.is_active" [class.text-red-600]="!room.is_active">
-                      <i class="fas mr-2" [class.fa-check-circle]="room.is_active" [class.fa-times-circle]="!room.is_active"></i>
-                      <span>{{ room.is_active ? 'Available' : 'Not Available' }}</span>
+                    <div class="flex items-center" [class.text-green-600]="room.status !== false" [class.text-red-600]="room.status === false">
+                      <i class="fas mr-2" [class.fa-check-circle]="room.status !== false" [class.fa-times-circle]="room.status === false"></i>
+                      <span>{{ room.status !== false ? 'Available' : 'Not Available' }}</span>
                     </div>
                   </div>
 
@@ -367,7 +373,9 @@ export class VenuesComponent implements OnInit {
     const searchFilters: any = {};
 
     if (this.searchQuery) {
-      searchFilters.city = this.searchQuery; // Backend will search in city field
+      // Send search query as both city and venue_name to search in both fields
+      searchFilters.city = this.searchQuery;
+      searchFilters.venue_name = this.searchQuery;
     }
     if (this.filters.capacity) {
       searchFilters.capacity = this.filters.capacity;

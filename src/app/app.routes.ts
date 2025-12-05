@@ -65,6 +65,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/customer/bookings/bookings.component').then(m => m.BookingsComponent)
       },
       {
+        path: 'wallet',
+        loadComponent: () => import('./features/customer/wallet/wallet.component').then(m => m.WalletComponent)
+      },
+      {
         path: 'book/:roomId',
         loadComponent: () => import('./features/customer/booking-form/booking-form.component').then(m => m.BookingFormComponent)
       },

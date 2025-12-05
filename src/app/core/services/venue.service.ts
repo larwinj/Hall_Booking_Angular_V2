@@ -13,6 +13,8 @@ export interface Venue {
   state: string;
   country: string;
   postal_code: string;
+  contact_phone?: string;
+  contact_email?: string;
   capacity?: number;
   amenities?: string[];
   price_per_hour?: number;
@@ -53,6 +55,8 @@ export interface Room {
   description?: string;
   room_images?: string[];
   is_active?: boolean;
+  status?: boolean; // Room availability status
+  venue_name?: string; // Venue name from backend
   created_at?: string;
 }
 

@@ -39,7 +39,7 @@ export class App implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
-    // Subscribe to user changes
+    // Subscribe to user changess
     this.authService.currentUser$
       .pipe(takeUntil(this.destroy$))
       .subscribe(user => {

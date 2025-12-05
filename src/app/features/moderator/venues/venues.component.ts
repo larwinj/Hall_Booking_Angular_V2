@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -368,7 +368,8 @@ export class VenuesComponent implements OnInit {
     private venueService: VenueService,
     private authService: AuthService,
     private bookingService: BookingService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private cd: ChangeDetectorRef
   ) {
     this.initializeForms();
   }
@@ -381,6 +382,7 @@ export class VenuesComponent implements OnInit {
         this.loadUserVenue();
       } else {
         this.isLoading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -408,8 +410,10 @@ export class VenuesComponent implements OnInit {
 
   loadUserVenue(): void {
     this.isLoading = true;
+    this.cd.detectChanges();
     if (!this.currentUser || !this.currentUser.assigned_venue_id) {
       this.isLoading = false;
+      this.cd.detectChanges();
       return;
     }
 
@@ -419,10 +423,12 @@ export class VenuesComponent implements OnInit {
         // Auto-load rooms for this venue
         this.manageRooms(data.id!);
         this.isLoading = false;
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error('Error loading venue:', err);
         this.isLoading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -443,12 +449,14 @@ export class VenuesComponent implements OnInit {
       this.venueForm.reset();
     }
     this.showEditModal = true;
+    this.cd.detectChanges();
   }
 
   closeModal(): void {
     this.showEditModal = false;
     this.editingVenue = null;
     this.venueForm.reset();
+    this.cd.detectChanges();
   }
 
   saveVenue(): void {
@@ -495,6 +503,7 @@ export class VenuesComponent implements OnInit {
         this.rooms = data;
         // Load bookings for all rooms in this venue
         this.loadVenueBookings();
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error('Error loading rooms:', err);
@@ -508,6 +517,7 @@ export class VenuesComponent implements OnInit {
       next: (data) => {
         // Filter bookings for this moderator's venue rooms
         this.bookingsList = data;
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error('Error loading bookings:', err);
@@ -534,12 +544,14 @@ export class VenuesComponent implements OnInit {
       this.roomForm.reset();
     }
     this.showRoomModal = true;
+    this.cd.detectChanges();
   }
 
   closeRoomModal(): void {
     this.showRoomModal = false;
     this.editingRoom = null;
     this.roomForm.reset();
+    this.cd.detectChanges();
   }
 
   saveRoom(): void {

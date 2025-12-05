@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AnalyticsService, AnalyticsReport, MonthlyReport } from '../../../core/services/analytics.service';
@@ -163,8 +163,9 @@ export class AnalyticsComponent implements OnInit {
 
   constructor(
     private analyticsService: AnalyticsService,
-    private authService: AuthService
-  ) {}
+    private authService: AuthService,
+    private cd: ChangeDetectorRef
+  ) { }
 
   ngOnInit(): void {
     // Get current user and use their assigned_venue_id
@@ -173,6 +174,9 @@ export class AnalyticsComponent implements OnInit {
       if (user && user.assigned_venue_id) {
         this.loadAnalytics();
         this.loadMonthlyReport();
+      } else {
+        this.isLoading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -180,20 +184,24 @@ export class AnalyticsComponent implements OnInit {
   loadAnalytics(): void {
     if (!this.currentUser || !this.currentUser.assigned_venue_id) {
       this.error = 'No venue assigned to this account';
+      this.cd.detectChanges();
       return;
     }
 
     this.isLoading = true;
     this.error = '';
+    this.cd.detectChanges();
     this.analyticsService.getVenueAnalytics(this.currentUser.assigned_venue_id, this.daysToAnalyze).subscribe({
       next: (data) => {
         this.analytics = data;
         this.isLoading = false;
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error('Error loading analytics:', err);
         this.error = 'Failed to load analytics data';
         this.isLoading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -202,10 +210,12 @@ export class AnalyticsComponent implements OnInit {
     this.analyticsService.getMonthlyReport(this.selectedMonth).subscribe({
       next: (data) => {
         this.monthlyReport = data;
+        this.cd.detectChanges();
       },
       error: (err) => {
         console.error('Error loading monthly report:', err);
         // Don't show error as this endpoint might not be available
+        this.cd.detectChanges();
       }
     });
   }

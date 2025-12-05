@@ -27,8 +27,9 @@ export class BookingService {
   createBooking(formData: BookingFormData, userId: number): Observable<Booking> {
     const bookingRequest: BookingCreateRequest = {
       room_id: formData.roomId,
-      start_time: this.combineDateTime(formData.date, formData.checkInTime),
-      end_time: this.combineDateTime(formData.date, formData.checkOutTime),
+      date: formData.date, // YYYY-MM-DD format
+      start_time: formData.checkInTime, // HH:MM format
+      end_time: formData.checkOutTime, // HH:MM format
       customers: [
         {
           user_id: userId,
@@ -45,6 +46,7 @@ export class BookingService {
       }))
     };
 
+    console.log('Sending booking request:', bookingRequest);
     return this.http.post<Booking>(`${this.API_BASE_URL}/bookings`, bookingRequest);
   }
 
@@ -94,19 +96,6 @@ export class BookingService {
    */
   completeBooking(id: number): Observable<any> {
     return this.http.post(`${this.API_BASE_URL}/bookings/${id}/complete`, {});
-  }
-
-  /**
-   * Helper: Combine date (YYYY-MM-DD) and time (HH:MM) into ISO datetime string
-   * Returns format: "2024-12-15T14:00:00Z"
-   */
-  private combineDateTime(date: string, time: string): string {
-    // Combine date and time
-    const datetime = `${date}T${time}:00`;
-
-    // Create Date object and convert to UTC ISO string
-    const dateObj = new Date(datetime);
-    return dateObj.toISOString();
   }
 
   /**

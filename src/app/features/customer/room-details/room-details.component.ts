@@ -115,20 +115,8 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                 </div>
 
                 <div class="flex items-center">
-                  <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-3">
-                    <i class="fas fa-check-circle text-green-600 text-xl"></i>
-                  </div>
-                  <div>
-                    <div class="text-sm text-gray-600">Status</div>
-                    <div class="font-semibold" [class.text-green-600]="room.is_active" [class.text-red-600]="!room.is_active">
-                      {{ room.is_active ? 'Available' : 'Not Available' }}
-                    </div>
-                  </div>
-                </div>
-
-                <div class="flex items-center">
                   <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
-                    <i class="fas fa-map-marker-alt text-blue-600 text-xl"></i>
+                    <i class="fas fa-door-open text-blue-600 text-xl"></i>
                   </div>
                   <div>
                     <div class="text-sm text-gray-600">Type</div>
@@ -174,6 +162,52 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
               </div>
             </div>
 
+            <!-- Venue Details -->
+            <div class="bg-white rounded-lg shadow p-6" *ngIf="venue">
+              <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-building mr-2 text-primary-800"></i>Venue Information
+              </h3>
+              
+              <div class="space-y-4">
+                <!-- Venue Name -->
+                <div>
+                  <p class="text-sm text-gray-600 mb-1">Venue Name</p>
+                  <p class="font-semibold text-gray-900">{{ venue.name }}</p>
+                </div>
+
+                <!-- Address -->
+                <div>
+                  <p class="text-sm text-gray-600 mb-1 flex items-center">
+                    <i class="fas fa-map-marker-alt mr-2 text-red-500"></i>Address
+                  </p>
+                  <p class="text-gray-700">{{ venue.address }}</p>
+                  <p class="text-gray-700">{{ venue.city }}, {{ venue.state }} {{ venue.postal_code }}</p>
+                  <p class="text-gray-700">{{ venue.country }}</p>
+                </div>
+
+                <!-- Contact Information -->
+                <div *ngIf="venue.contact_phone || venue.contact_email" class="border-t border-gray-200 pt-4">
+                  <p class="text-sm text-gray-600 mb-2">Contact Information</p>
+                  
+                  <div *ngIf="venue.contact_phone" class="flex items-center text-gray-700 mb-2">
+                    <i class="fas fa-phone text-green-600 mr-3 w-5"></i>
+                    <a [href]="'tel:' + venue.contact_phone" class="hover:text-primary-800">{{ venue.contact_phone }}</a>
+                  </div>
+                  
+                  <div *ngIf="venue.contact_email" class="flex items-center text-gray-700">
+                    <i class="fas fa-envelope text-blue-600 mr-3 w-5"></i>
+                    <a [href]="'mailto:' + venue.contact_email" class="hover:text-primary-800">{{ venue.contact_email }}</a>
+                  </div>
+                </div>
+
+                <!-- Description -->
+                <div *ngIf="venue.description" class="border-t border-gray-200 pt-4">
+                  <p class="text-sm text-gray-600 mb-2">About the Venue</p>
+                  <p class="text-gray-700">{{ venue.description }}</p>
+                </div>
+              </div>
+            </div>
+
             <!-- Reviews Section (Placeholder) -->
             <div class="bg-white rounded-lg shadow p-6">
               <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
@@ -213,9 +247,20 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                   <i class="fas fa-clock w-6 text-primary-800"></i>
                   <span>Minimum 1 hour booking</span>
                 </div>
-                <div class="flex items-center" [class.text-green-600]="room.is_active" [class.text-red-600]="!room.is_active">
-                  <i class="fas fa-check-circle w-6"></i>
-                  <span>{{ room.is_active ? 'Currently available' : 'Not available' }}</span>
+                <div class="flex items-center" [class.text-green-600]="room.status !== false" [class.text-red-600]="room.status === false">
+                  <i class="fas w-6" [class.fa-check-circle]="room.status !== false" [class.fa-times-circle]="room.status === false"></i>
+                  <span>{{ room.status !== false ? 'Available for booking' : 'Not available' }}</span>
+                </div>
+              </div>
+
+              <!-- Availability Status Banner -->
+              <div *ngIf="room.status === false" class="bg-red-50 border border-red-300 rounded-lg p-4 mb-6">
+                <div class="flex items-start">
+                  <i class="fas fa-exclamation-triangle text-red-600 mr-2 mt-0.5"></i>
+                  <div>
+                    <p class="font-semibold text-red-800 text-sm">Room Not Available</p>
+                    <p class="text-red-700 text-xs mt-1">This room is currently unavailable for booking. Please check back later or choose another room.</p>
+                  </div>
                 </div>
               </div>
 
@@ -225,10 +270,11 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
                   variant="primary" 
                   size="lg" 
                   class="w-full"
-                  [disabled]="!room.is_active"
                   (click)="startBooking()"
+                  [disabled]="room.status === false"
                 >
-                  <i class="fas fa-calendar-check mr-2"></i>Start Booking
+                  <i class="fas fa-calendar-check mr-2"></i>
+                  {{ room.status === false ? 'Booking Unavailable' : 'Start Booking' }}
                 </app-button>
 
                 <button 

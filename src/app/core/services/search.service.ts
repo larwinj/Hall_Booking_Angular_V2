@@ -19,13 +19,16 @@ export class SearchService {
 
   /**
    * Search rooms with server-side filtering
-   * [GET] /search/rooms?city={city}&date={date}&start_time={start}&end_time={end}&capacity={capacity}&room_type={type}
+   * [GET] /search/rooms?city={city}&venue_name={venue}&date={date}&start_time={start}&end_time={end}&capacity={capacity}&room_type={type}
    */
   searchRooms(filters: SearchFilters): Observable<Room[]> {
     let params = new HttpParams();
 
     if (filters.city) {
       params = params.set('city', filters.city);
+    }
+    if (filters.venue_name) {
+      params = params.set('venue_name', filters.venue_name);
     }
     if (filters.date) {
       params = params.set('date', filters.date);

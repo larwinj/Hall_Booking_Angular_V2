@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { BookingService, Booking } from '../../../core/services/booking.service';
@@ -246,7 +246,8 @@ export class BookingsComponent implements OnInit {
   constructor(
     private bookingService: BookingService,
     private venueService: VenueService,
-    private authService: AuthService
+    private authService: AuthService,
+    private cd: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -255,6 +256,7 @@ export class BookingsComponent implements OnInit {
 
   loadBookings(): void {
     this.isLoading = true;
+    this.cd.detectChanges();
 
     // Get current user
     this.authService.currentUser$.subscribe(user => {
@@ -272,18 +274,24 @@ export class BookingsComponent implements OnInit {
                 this.bookings = data;
                 this.applyFilter();
                 this.isLoading = false;
+                this.cd.detectChanges();
               },
               error: (err) => {
                 console.error('Error loading bookings:', err);
                 this.isLoading = false;
+                this.cd.detectChanges();
               }
             });
           },
           error: (err) => {
             console.error('Error loading rooms:', err);
             this.isLoading = false;
+            this.cd.detectChanges();
           }
         });
+      } else {
+        this.isLoading = false;
+        this.cd.detectChanges();
       }
     });
   }
@@ -311,6 +319,7 @@ export class BookingsComponent implements OnInit {
     }
 
     this.filteredBookings = filtered;
+    this.cd.detectChanges();
   }
 
   resetFilters(): void {
@@ -347,11 +356,13 @@ export class BookingsComponent implements OnInit {
   viewDetails(booking: Booking): void {
     this.selectedBooking = booking;
     this.showDetailsModal = true;
+    this.cd.detectChanges();
   }
 
   closeDetailsModal(): void {
     this.showDetailsModal = false;
     this.selectedBooking = null;
+    this.cd.detectChanges();
   }
 
   completeBooking(bookingId: number): void {

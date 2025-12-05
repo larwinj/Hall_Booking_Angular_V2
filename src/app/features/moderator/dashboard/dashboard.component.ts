@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -232,7 +232,8 @@ export class DashboardComponent implements OnInit {
   constructor(
     private venueService: VenueService,
     private bookingService: BookingService,
-    private authService: AuthService
+    private authService: AuthService,
+    private cd: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -242,6 +243,7 @@ export class DashboardComponent implements OnInit {
   loadDashboardData(): void {
     this.isLoading = true;
     this.error = '';
+    this.cd.detectChanges();
 
     // Get current user
     this.authService.currentUser$.subscribe(user => {
@@ -254,6 +256,7 @@ export class DashboardComponent implements OnInit {
           this.venueService.getVenue(user.assigned_venue_id).subscribe({
             next: (venue) => {
               this.venues = [venue];
+              this.cd.detectChanges();
             },
             error: (err) => console.error('Error loading venue:', err)
           });
@@ -262,6 +265,7 @@ export class DashboardComponent implements OnInit {
           this.venueService.getRoomsByVenue(user.assigned_venue_id).subscribe({
             next: (allRooms) => {
               this.rooms = allRooms;
+              this.cd.detectChanges();
             },
             error: (err) => console.error('Error loading rooms:', err)
           });
@@ -276,19 +280,23 @@ export class DashboardComponent implements OnInit {
               this.pendingBookings = bookings.filter(b => b.status === 'pending').length;
               this.totalRevenue = bookings.reduce((sum, b) => sum + (b.total_cost || 0), 0);
               this.isLoading = false;
+              this.cd.detectChanges();
             },
             error: (err) => {
               console.error('Error loading bookings:', err);
               this.error = 'Failed to load dashboard data';
               this.isLoading = false;
+              this.cd.detectChanges();
             }
           });
         } else {
           this.error = 'No venue assigned to your account';
           this.isLoading = false;
+          this.cd.detectChanges();
         }
       } else {
         this.isLoading = false;
+        this.cd.detectChanges();
       }
     });
   }

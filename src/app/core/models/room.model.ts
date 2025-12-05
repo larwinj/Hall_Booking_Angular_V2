@@ -13,6 +13,8 @@ export interface Room {
     is_active?: boolean;
     created_at: string;
     updated_at?: string;
+    status?: boolean; // true = Available, false = Not Available
+    venue_name?: string; // Venue name from backend
 
     // Populated from relationships
     venue?: Venue;
@@ -28,6 +30,8 @@ export interface Venue {
     country: string;
     postal_code: string;
     description?: string;
+    contact_phone?: string;
+    contact_email?: string;
     is_active: boolean;
     created_at: string;
     updated_at?: string;
@@ -40,8 +44,8 @@ export interface Addon {
     name: string;
     description: string;
     price: number;
-    is_active: boolean;
-    created_at: string;
+    is_active?: boolean;
+    created_at?: string;
 }
 
 export interface Review {
@@ -63,6 +67,7 @@ export interface Review {
 
 export interface SearchFilters {
     city?: string;
+    venue_name?: string;
     date?: string;  // YYYY-MM-DD format
     start_time?: string;  // HH:MM format
     end_time?: string;  // HH:MM format
