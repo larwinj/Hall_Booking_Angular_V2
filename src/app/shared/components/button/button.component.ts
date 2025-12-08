@@ -18,7 +18,7 @@ import { CommonModule } from '@angular/common';
       </span>
     </button>
   `,
-  styleUrls: ['./button.component.scss']
+  // styleUrls: ['./button.component.scss']
 })
 export class ButtonComponent {
   @Input() variant: 'primary' | 'secondary' | 'danger' | 'outline' | 'ghost' = 'primary';

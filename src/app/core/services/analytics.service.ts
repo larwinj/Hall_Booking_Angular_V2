@@ -2,15 +2,50 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-export interface AnalyticsReport {
-  venue_id: number;
+export interface RoomPerformance {
+  room_id: number;
+  room_name: string;
   total_bookings: number;
   total_revenue: number;
   occupancy_rate: number;
-  average_rating: number;
-  peak_hours: string[];
-  booking_trend: { date: string; count: number }[];
-  top_addons: { addon_name: string; count: number }[];
+  average_booking_value: number;
+}
+
+export interface DailyBreakdown {
+  date: string;
+  bookings: number;
+  revenue: number;
+  day_name: string;
+}
+
+export interface PeakHour {
+  hour: string;
+  bookings: number;
+}
+
+export interface PopularAddon {
+  addon_name: string;
+  total_quantity: number;
+}
+
+export interface AnalyticsReport {
+  venue_id: number;
+  venue_name: string;
+  period_days: number;
+  report_date_range: string;
+  total_bookings: number;
+  total_revenue: number;
+  average_booking_value: number;
+  occupancy_rate: number;
+  cancelled_bookings: number;
+  rescheduled_bookings: number;
+  room_performance: RoomPerformance[];
+  daily_breakdown: DailyBreakdown[];
+  total_customers: number;
+  repeat_customers: number;
+  addon_revenue: number;
+  popular_addons: PopularAddon[];
+  peak_hours: PeakHour[];
 }
 
 export interface MonthlyReport {
@@ -38,7 +73,7 @@ export interface RevenueReport {
 export class AnalyticsService {
   private readonly API_BASE_URL = 'http://127.0.0.1:8000';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   /**
    * Get venue analytics report

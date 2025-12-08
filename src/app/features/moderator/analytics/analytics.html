@@ -1,0 +1,284 @@
+<div class="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 p-4 md:p-6 lg:p-8">
+  <!-- Header -->
+  <div class="mb-6 md:mb-8">
+    <h1 class="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">
+      Analytics &amp; Performance Dashboard
+    </h1>
+    <p class="text-sm md:text-base text-gray-600">Track your venue performance with comprehensive analytics and insights</p>
+  </div>
+
+  <!-- Date Range Selector -->
+  <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-6 md:mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="lg:col-span-2">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Analysis Period</label>
+        <select 
+          [(ngModel)]="daysToAnalyze"
+          (change)="loadAnalytics()"
+          class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+        >
+          <option value="7">Last 7 Days</option>
+          <option value="14">Last 14 Days</option>
+          <option value="30">Last 30 Days</option>
+          <option value="60">Last 60 Days</option>
+          <option value="90">Last 90 Days</option>
+          <option value="180">Last 6 Months</option>
+          <option value="365">Last Year</option>
+        </select>
+      </div>
+      <div class="md:col-span-2 lg:col-span-2 flex items-end">
+        <app-button 
+          variant="primary" 
+          [fullWidth]="true"
+          (click)="refreshData()"
+          class="w-full">
+          <i class="fas fa-sync-alt mr-2"></i> Refresh Data
+        </app-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="flex flex-col items-center justify-center py-16">
+    <div class="w-16 h-16 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mb-4"></div>
+    <p class="text-gray-600 text-lg font-medium">Loading analytics data...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !isLoading" class="bg-red-50 border-2 border-red-200 rounded-xl shadow-lg p-6 mb-8">
+    <div class="flex items-center">
+      <i class="fas fa-exclamation-circle text-red-500 text-2xl mr-3"></i>
+      <p class="text-red-700 font-medium">{{ error }}</p>
+    </div>
+  </div>
+
+  <!-- Analytics Content -->
+  <div *ngIf="analytics && !isLoading">
+    <!-- Key Metrics Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
+      <!-- Total Bookings -->
+      <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white transform transition-transform hover:scale-105">
+        <div class="flex items-center justify-between mb-2">
+          <i class="fas fa-calendar-check text-3xl opacity-80"></i>
+          <span class="bg-white bg-opacity-20 px-3 py-1 rounded-full text-xs font-semibold">{{ daysToAnalyze }} Days</span>
+        </div>
+        <p class="text-sm opacity-90 mb-1">Total Bookings</p>
+        <p class="text-4xl font-bold">{{ analytics.total_bookings }}</p>
+      </div>
+
+      <!-- Total Revenue -->
+      <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white transform transition-transform hover:scale-105">
+        <div class="flex items-center justify-between mb-2">
+          <i class="fas fa-dollar-sign text-3xl opacity-80"></i>
+          <span class="bg-white bg-opacity-20 px-3 py-1 rounded-full text-xs font-semibold">Revenue</span>
+        </div>
+        <p class="text-sm opacity-90 mb-1">Total Revenue</p>
+        <p class="text-3xl font-bold">{{ formatCurrency(analytics.total_revenue) }}</p>
+      </div>
+
+      <!-- Occupancy Rate -->
+      <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white transform transition-transform hover:scale-105">
+        <div class="flex items-center justify-between mb-2">
+          <i class="fas fa-chart-pie text-3xl opacity-80"></i>
+          <span class="bg-white bg-opacity-20 px-3 py-1 rounded-full text-xs font-semibold">Utilization</span>
+        </div>
+        <p class="text-sm opacity-90 mb-1">Occupancy Rate</p>
+        <p class="text-4xl font-bold">{{ formatNumber(analytics.occupancy_rate, 1) }}%</p>
+      </div>
+
+      <!-- Average Booking Value -->
+      <div class="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl shadow-lg p-6 text-white transform transition-transform hover:scale-105">
+        <div class="flex items-center justify-between mb-2">
+          <i class="fas fa-chart-line text-3xl opacity-80"></i>
+          <span class="bg-white bg-opacity-20 px-3 py-1 rounded-full text-xs font-semibold">Avg Value</span>
+        </div>
+        <p class="text-sm opacity-90 mb-1">Avg Booking Value</p>
+        <p class="text-3xl font-bold">{{ formatCurrency(analytics.average_booking_value) }}</p>
+      </div>
+    </div>
+
+    <!-- Secondary Metrics -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
+      <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-indigo-500">
+        <p class="text-gray-600 text-sm mb-1">Total Customers</p>
+        <p class="text-2xl font-bold text-indigo-600">{{ analytics.total_customers }}</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-pink-500">
+        <p class="text-gray-600 text-sm mb-1">Repeat Customers</p>
+        <p class="text-2xl font-bold text-pink-600">{{ analytics.repeat_customers }}</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-red-500">
+        <p class="text-gray-600 text-sm mb-1">Cancelled Bookings</p>
+        <p class="text-2xl font-bold text-red-600">{{ analytics.cancelled_bookings }}</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-md p-5 border-l-4 border-amber-500">
+        <p class="text-gray-600 text-sm mb-1">Addon Revenue</p>
+        <p class="text-2xl font-bold text-amber-600">{{ formatCurrency(analytics.addon_revenue) }}</p>
+      </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 mb-6 md:mb-8">
+      <!-- Revenue Trend Chart -->
+      <div class="bg-white rounded-xl shadow-lg p-6">
+        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+          <i class="fas fa-chart-line text-purple-600 mr-2"></i>
+          Revenue Trend
+        </h3>
+        <div class="relative h-64 md:h-80">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Room Performance Chart -->
+      <div class="bg-white rounded-xl shadow-lg p-6">
+        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+          <i class="fas fa-door-open text-blue-600 mr-2"></i>
+          Room Performance
+        </h3>
+        <div class="relative h-64 md:h-80">
+          <canvas id="roomBookingsChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Booking Status Distribution -->
+      <div class="bg-white rounded-xl shadow-lg p-6">
+        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+          <i class="fas fa-chart-pie text-green-600 mr-2"></i>
+          Booking Status
+        </h3>
+        <div class="relative h-64 md:h-80 flex items-center justify-center">
+          <canvas id="bookingStatusChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Room Occupancy Rates -->
+      <div class="bg-white rounded-xl shadow-lg p-6">
+        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+          <i class="fas fa-percentage text-blue-600 mr-2"></i>
+          Room Occupancy Comparison
+        </h3>
+        <div class="relative h-64 md:h-80">
+          <canvas id="occupancyChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Peak Hours Chart -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6 md:mb-8">
+      <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+        <i class="fas fa-clock text-yellow-600 mr-2"></i>
+        Peak Booking Hours
+      </h3>
+      <div class="relative h-64 md:h-80">
+        <canvas id="peakHoursChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Room-Wise Detailed Analysis -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6 md:mb-8">
+      <h3 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+        <i class="fas fa-building text-indigo-600 mr-3"></i>
+        Room-Wise Analytics
+      </h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div *ngFor="let room of analytics.room_performance" 
+             class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-6 border-2 border-gray-200 hover:border-purple-400 transition-all duration-200">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="text-lg font-bold text-gray-900">{{ room.room_name }}</h4>
+            <i class="fas fa-door-closed text-2xl text-purple-600"></i>
+          </div>
+          
+          <div class="space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-600">Total Bookings</span>
+              <span class="text-lg font-bold text-purple-700">{{ room.total_bookings }}</span>
+            </div>
+            
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-600">Revenue Generated</span>
+              <span class="text-lg font-bold text-green-700">{{ formatCurrency(room.total_revenue) }}</span>
+            </div>
+            
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-600">Occupancy Rate</span>
+              <span class="text-lg font-bold text-blue-700">{{ formatNumber(room.occupancy_rate, 1) }}%</span>
+            </div>
+            
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-600">Avg Booking Value</span>
+              <span class="text-lg font-bold text-yellow-700">{{ formatCurrency(room.average_booking_value) }}</span>
+            </div>
+
+            <!-- Progress Bar for Occupancy -->
+            <div class="mt-4">
+              <div class="w-full bg-gray-300 rounded-full h-3 overflow-hidden">
+                <div 
+                  class="h-3 rounded-full transition-all duration-500"
+                  [class.bg-green-500]="room.occupancy_rate >= 70"
+                  [class.bg-yellow-500]="room.occupancy_rate >= 40 && room.occupancy_rate < 70"
+                  [class.bg-red-500]="room.occupancy_rate < 40"
+                  [style.width.%]="room.occupancy_rate">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Popular Addons -->
+    <div *ngIf="analytics.popular_addons && analytics.popular_addons.length > 0" 
+         class="bg-white rounded-xl shadow-lg p-6 mb-6 md:mb-8">
+      <h3 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+        <i class="fas fa-star text-yellow-500 mr-3"></i>
+        Popular Add-ons
+      </h3>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div *ngFor="let addon of analytics.popular_addons" 
+             class="flex items-center justify-between p-4 bg-gradient-to-r from-yellow-50 to-amber-50 rounded-lg border-2 border-yellow-200 hover:border-yellow-400 transition-all duration-200">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center">
+              <i class="fas fa-plus text-white"></i>
+            </div>
+            <span class="font-semibold text-gray-900">{{ addon.addon_name }}</span>
+          </div>
+          <span class="bg-yellow-200 text-yellow-900 px-4 py-2 rounded-full font-bold text-sm">
+            {{ addon.total_quantity }} orders
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Breakdown Table -->
+    <div class="bg-white rounded-xl shadow-lg p-6">
+      <h3 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+        <i class="fas fa-calendar-alt text-purple-600 mr-3"></i>
+        Daily Breakdown
+      </h3>
+      
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Day</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Bookings</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Revenue</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let day of analytics.daily_breakdown" class="hover:bg-gray-50 transition-colors duration-150">
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ day.date }}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ day.day_name }}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-purple-700">{{ day.bookings }}</td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-green-700">{{ formatCurrency(day.revenue) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

@@ -11,7 +11,7 @@ import { CommonModule } from '@angular/common';
       <p *ngIf="message" [class]="getMessageClasses()">{{ message }}</p>
     </div>
   `,
-  styleUrls: ['./loading.component.scss']
+  // styleUrls: ['./loading.component.scss']
 })
 export class LoadingComponent {
   @Input() show = false;
