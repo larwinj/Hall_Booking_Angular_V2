@@ -164,4 +164,12 @@ export class VenueService {
   getRoom(roomId: number): Observable<Room> {
     return this.http.get<Room>(`${this.API_BASE_URL}/rooms/${roomId}`);
   }
+
+  /**
+   * Toggle room availability status
+   * [PATCH] /rooms/{room_id}/toggle-status
+   */
+  toggleRoomStatus(roomId: number): Observable<any> {
+    return this.http.patch<any>(`${this.API_BASE_URL}/rooms/${roomId}/toggle-status`, {});
+  }
 }

@@ -23,7 +23,6 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.currentUser = this.authService.getCurrentUser();
-    // TODO: Load dashboard data from services
   }
 
   navigateToVenues(): void {

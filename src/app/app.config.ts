@@ -3,6 +3,11 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withRo
 import { provideHttpClient, withInterceptors, HTTP_INTERCEPTORS, withInterceptorsFromDi } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { provideStore } from '@ngrx/store';
+import { provideEffects } from '@ngrx/effects';
+import { provideStoreDevtools } from '@ngrx/store-devtools';
+import { bookingReducer } from './core/store/bookings/booking.reducer';
+import { BookingEffects } from './core/store/bookings/booking.effects';
 
 import { routes } from './app.routes';
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
@@ -28,6 +33,9 @@ export const appConfig: ApplicationConfig = {
       useClass: AuthInterceptor,
       multi: true
     },
-    importProvidersFrom(BrowserAnimationsModule)
+    importProvidersFrom(BrowserAnimationsModule),
+    provideStore({ bookings: bookingReducer }),
+    provideEffects([BookingEffects]),
+    provideStoreDevtools({ maxAge: 25, logOnly: false })
   ]
 };

@@ -79,19 +79,19 @@
           <div class="space-y-3">
             <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg border-l-4 border-green-500">
               <span class="font-medium">Confirmed</span>
-              <span class="text-2xl font-bold text-green-600">$ {{ formatCurrency(getRevenueByStatus('confirmed')) }}</span>
+              <span class="text-2xl font-bold text-green-600">{{ formatCurrency(getRevenueByStatus('confirmed')) }}</span>
             </div>
             <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg border-l-4 border-blue-500">
               <span class="font-medium">Completed</span>
-              <span class="text-2xl font-bold text-blue-600">$ {{ formatCurrency(getRevenueByStatus('completed')) }}</span>
+              <span class="text-2xl font-bold text-blue-600">{{ formatCurrency(getRevenueByStatus('completed')) }}</span>
             </div>
             <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg border-l-4 border-yellow-500">
               <span class="font-medium">Pending</span>
-              <span class="text-2xl font-bold text-yellow-600">$ {{ formatCurrency(getRevenueByStatus('pending')) }}</span>
+              <span class="text-2xl font-bold text-yellow-600">{{ formatCurrency(getRevenueByStatus('pending')) }}</span>
             </div>
             <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg border-l-4 border-red-500">
               <span class="font-medium">Cancelled</span>
-              <span class="text-2xl font-bold text-red-600">$ {{ formatCurrency(getRevenueByStatus('cancelled')) }}</span>
+              <span class="text-2xl font-bold text-red-600">{{ formatCurrency(getRevenueByStatus('cancelled')) }}</span>
             </div>
           </div>
         </div>
@@ -130,7 +130,7 @@
           <div class="space-y-2">
             <div *ngFor="let day of getTopRevenueDays()" class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
               <span class="text-sm font-medium">{{ day.date | date: 'MMM dd' }}</span>
-              <span class="font-bold text-green-600">$ {{ formatCurrency(day.amount) }}</span>
+              <span class="font-bold text-green-600">{{ formatCurrency(day.amount) }}</span>
             </div>
             <div *ngIf="getTopRevenueDays().length === 0" class="text-center py-4 text-gray-500">
               No data available

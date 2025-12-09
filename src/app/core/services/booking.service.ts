@@ -99,6 +99,27 @@ export class BookingService {
   }
 
   /**
+   * Submit or update a review for a booking
+   * [POST] /reviews
+   */
+  submitReview(bookingId: number, roomId: number, rating: number, comment?: string): Observable<any> {
+    return this.http.post(`${this.API_BASE_URL}/reviews`, {
+      booking_id: bookingId,
+      room_id: roomId,
+      rating: rating,
+      comment: comment || null
+    });
+  }
+
+  /**
+   * Get existing review for a booking
+   * [GET] /reviews/booking/{booking_id}
+   */
+  getReviewByBooking(bookingId: number): Observable<any> {
+    return this.http.get(`${this.API_BASE_URL}/reviews/booking/${bookingId}`);
+  }
+
+  /**
    * Format booking datetime for display
    */
   formatDateTimeDisplay(isoString: string): { date: string; time: string } {

@@ -6,6 +6,7 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } 
 import { RoomService } from '../../../core/services/room.service';
 import { BookingService } from '../../../core/services/booking.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { WalletService, Wallet, WalletTransaction } from '../../../core/services/wallet.service';
 import { Room, Addon } from '../../../core/models/room.model';
 import { BookingFormData } from '../../../core/models/booking.model';
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
@@ -17,11 +18,21 @@ interface Step {
   completed: boolean;
 }
 
+// Payment method types
+type PaymentMethod = 'wallet' | 'upi' | 'debit-card' | 'credit-card' | 'net-banking';
+
+interface PaymentOption {
+  id: PaymentMethod;
+  name: string;
+  icon: string;
+  description: string;
+}
+
 @Component({
   selector: 'app-booking-form',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, LoadingComponent, ButtonComponent],
-  templateUrl:'./booking-form.html',
+  templateUrl: './booking-form.html',
   styles: [`
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(10px); }
@@ -30,6 +41,26 @@ interface Step {
     
     .animate-fadeIn {
       animation: fadeIn 0.3s ease-out;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .animate-pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    
+    .shimmer {
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
     }
   `]
 })
@@ -55,12 +86,34 @@ export class BookingFormComponent implements OnInit {
   availableAddons: Addon[] = [];
   selectedAddons: { [addonId: number]: number } = {};
 
-  // Steps configuration
+  // Payment related
+  wallet: Wallet | null = null;
+  walletLoading = false;
+  selectedPaymentMethod: PaymentMethod | null = null;
+  useWallet = false;
+  walletAmountToUse = 0;
+  remainingAmountToPay = 0;
+  paymentProcessing = false;
+  paymentCompleted = false;
+  walletPaymentCompleted = false;
+  otherPaymentCompleted = false;
+  paymentError = '';
+
+  // Payment options
+  paymentOptions: PaymentOption[] = [
+    { id: 'upi', name: 'UPI', icon: 'fa-mobile-alt', description: 'Pay using UPI apps like GPay, PhonePe, Paytm' },
+    { id: 'debit-card', name: 'Debit Card', icon: 'fa-credit-card', description: 'Pay using Visa, Mastercard, RuPay' },
+    { id: 'credit-card', name: 'Credit Card', icon: 'fa-credit-card', description: 'Pay using Visa, Mastercard, Amex' },
+    { id: 'net-banking', name: 'Net Banking', icon: 'fa-university', description: 'Pay directly from your bank account' }
+  ];
+
+  // Steps configuration - Now includes Payment step
   steps: Step[] = [
     { number: 1, title: 'Date & Time', completed: false },
     { number: 2, title: 'Personal Info', completed: false },
     { number: 3, title: 'Add-ons', completed: false },
-    { number: 4, title: 'Review', completed: false }
+    { number: 4, title: 'Review', completed: false },
+    { number: 5, title: 'Payment', completed: false }
   ];
 
   // Time slots (8 AM to 10 PM)
@@ -86,6 +139,40 @@ export class BookingFormComponent implements OnInit {
     return 0;
   }
 
+  get walletBalance(): number {
+    return this.wallet?.balance || 0;
+  }
+
+  get canUseWallet(): boolean {
+    return this.walletBalance > 0;
+  }
+
+  get maxWalletUsable(): number {
+    return Math.min(this.walletBalance, this.getTotalCost());
+  }
+
+  get finalAmountToPay(): number {
+    if (this.useWallet) {
+      return Math.max(0, this.getTotalCost() - this.walletAmountToUse);
+    }
+    return this.getTotalCost();
+  }
+
+  get isPaymentComplete(): boolean {
+    const totalCost = this.getTotalCost();
+    if (totalCost === 0) return true;
+
+    if (this.useWallet && this.walletAmountToUse >= totalCost) {
+      return this.walletPaymentCompleted;
+    }
+
+    if (this.useWallet && this.walletAmountToUse > 0 && this.walletAmountToUse < totalCost) {
+      return this.walletPaymentCompleted && this.otherPaymentCompleted;
+    }
+
+    return this.otherPaymentCompleted;
+  }
+
   constructor(
     private fb: FormBuilder,
     private route: ActivatedRoute,
@@ -93,6 +180,7 @@ export class BookingFormComponent implements OnInit {
     private roomService: RoomService,
     private bookingService: BookingService,
     private authService: AuthService,
+    private walletService: WalletService,
     private cd: ChangeDetectorRef
   ) { }
 
@@ -197,6 +285,27 @@ export class BookingFormComponent implements OnInit {
     });
   }
 
+  loadWalletBalance(): void {
+    this.walletLoading = true;
+    this.walletService.getWalletBalance().subscribe({
+      next: (wallet) => {
+        this.wallet = wallet;
+        this.walletLoading = false;
+        // Auto-calculate wallet amount to use
+        if (wallet.balance > 0) {
+          this.walletAmountToUse = Math.min(wallet.balance, this.getTotalCost());
+        }
+        this.cd.detectChanges();
+      },
+      error: (err: any) => {
+        console.error('Error loading wallet:', err);
+        this.walletLoading = false;
+        this.wallet = null;
+        this.cd.detectChanges();
+      }
+    });
+  }
+
   checkAvailability(): void {
     const date = this.bookingForm.get('date')?.value;
     const checkInTime = this.bookingForm.get('checkInTime')?.value;
@@ -264,6 +373,8 @@ export class BookingFormComponent implements OnInit {
         return true; // Add-ons are optional
       case 4:
         return this.termsAccepted;
+      case 5:
+        return this.isPaymentComplete;
       default:
         return false;
     }
@@ -283,6 +394,11 @@ export class BookingFormComponent implements OnInit {
       this.steps[this.currentStep - 1].completed = true;
       this.currentStep++;
       console.log('Moving to step:', this.currentStep);
+
+      // Load wallet balance when entering payment step
+      if (this.currentStep === 5) {
+        this.loadWalletBalance();
+      }
 
       // Reset navigation flag after a short delay
       setTimeout(() => {
@@ -350,8 +466,106 @@ export class BookingFormComponent implements OnInit {
     return list;
   }
 
+  // Payment methods
+  toggleWalletPayment(): void {
+    this.useWallet = !this.useWallet;
+    if (this.useWallet) {
+      this.walletAmountToUse = this.maxWalletUsable;
+    } else {
+      this.walletAmountToUse = 0;
+      this.walletPaymentCompleted = false;
+    }
+    this.updateRemainingAmount();
+    this.cd.detectChanges();
+  }
+
+  updateWalletAmount(event: any): void {
+    const value = parseFloat(event.target.value) || 0;
+    this.walletAmountToUse = Math.min(Math.max(0, value), this.maxWalletUsable);
+    this.updateRemainingAmount();
+    this.cd.detectChanges();
+  }
+
+  updateRemainingAmount(): void {
+    this.remainingAmountToPay = Math.max(0, this.getTotalCost() - this.walletAmountToUse);
+  }
+
+  selectPaymentMethod(method: PaymentMethod): void {
+    this.selectedPaymentMethod = method;
+    this.paymentError = '';
+    this.cd.detectChanges();
+  }
+
+  processWalletPayment(): void {
+    if (!this.useWallet || this.walletAmountToUse <= 0) {
+      this.walletPaymentCompleted = true;
+      return;
+    }
+
+    this.paymentProcessing = true;
+    this.paymentError = '';
+
+    this.walletService.processWalletPayment(
+      this.walletAmountToUse,
+      `Booking payment for ${this.selectedRoom?.name || 'Hall'}`
+    ).subscribe({
+      next: (response: any) => {
+        this.paymentProcessing = false;
+        if (response.success) {
+          this.walletPaymentCompleted = true;
+          this.wallet!.balance = response.wallet_balance;
+
+          // If no remaining amount, payment is complete
+          if (response.remaining_amount === 0) {
+            this.paymentCompleted = true;
+          }
+        } else {
+          this.paymentError = response.message || 'Wallet payment failed';
+        }
+        this.cd.detectChanges();
+      },
+      error: (err: any) => {
+        this.paymentProcessing = false;
+        this.paymentError = err.error?.detail || 'Failed to process wallet payment';
+        this.cd.detectChanges();
+      }
+    });
+  }
+
+  processOtherPayment(): void {
+    if (!this.selectedPaymentMethod) {
+      this.paymentError = 'Please select a payment method';
+      return;
+    }
+
+    this.paymentProcessing = true;
+    this.paymentError = '';
+
+    // Simulate payment processing (in real app, this would call a payment gateway)
+    setTimeout(() => {
+      this.paymentProcessing = false;
+      this.otherPaymentCompleted = true;
+      this.paymentCompleted = true;
+      this.cd.detectChanges();
+    }, 1500);
+  }
+
+  processFullPayment(): void {
+    // If using wallet, process wallet payment first
+    if (this.useWallet && this.walletAmountToUse > 0 && !this.walletPaymentCompleted) {
+      this.processWalletPayment();
+      return;
+    }
+
+    // If there's remaining amount, process other payment
+    if (this.finalAmountToPay > 0 && !this.otherPaymentCompleted) {
+      this.processOtherPayment();
+      return;
+    }
+  }
+
   onSubmit(): void {
-    if (!this.canProceed() || !this.selectedRoom || this.submitting) {
+    if (!this.isPaymentComplete || !this.selectedRoom || this.submitting) {
       return;
     }
 
@@ -426,5 +640,9 @@ export class BookingFormComponent implements OnInit {
 
   goToVenues(): void {
     this.router.navigate(['/customer/venues']);
+  }
+
+  formatCurrency(amount: number): string {
+    return amount.toLocaleString('en-IN', { maximumFractionDigits: 2 });
   }
 }

@@ -8,6 +8,23 @@ import { BookingService, Booking } from '../../../core/services/booking.service'
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { User } from '../../../core/models/user.model';
 
+interface NotificationModal {
+  show: boolean;
+  type: 'success' | 'error' | 'warning' | 'info';
+  title: string;
+  message: string;
+}
+
+interface ConfirmModal {
+  show: boolean;
+  title: string;
+  message: string;
+  confirmText: string;
+  cancelText: string;
+  onConfirm: () => void;
+  processing: boolean;
+}
+
 @Component({
   selector: 'app-moderator-venues',
   standalone: true,
@@ -28,6 +45,29 @@ export class VenuesComponent implements OnInit {
   isLoading = true;
   bookingsList: Booking[] = [];
   currentUser: User | null = null;
+
+  // Notification Modal
+  notification: NotificationModal = {
+    show: false,
+    type: 'success',
+    title: '',
+    message: ''
+  };
+
+  // Confirmation Modal
+  confirmModal: ConfirmModal = {
+    show: false,
+    title: '',
+    message: '',
+    confirmText: 'Confirm',
+    cancelText: 'Cancel',
+    onConfirm: () => { },
+    processing: false
+  };
+
+  // Processing flags to prevent double-clicks
+  isSavingVenue = false;
+  isSavingRoom = false;
 
   constructor(
     private venueService: VenueService,
@@ -71,6 +111,45 @@ export class VenuesComponent implements OnInit {
       amenities: [''],
       description: ['']
     });
+  }
+
+  // Notification Modal Methods
+  showNotification(type: 'success' | 'error' | 'warning' | 'info', title: string, message: string): void {
+    this.notification = { show: true, type, title, message };
+    this.cd.detectChanges();
+  }
+
+  closeNotification(): void {
+    this.notification.show = false;
+    this.cd.detectChanges();
+  }
+
+  // Confirmation Modal Methods
+  showConfirmation(title: string, message: string, onConfirm: () => void, confirmText = 'Delete', cancelText = 'Cancel'): void {
+    this.confirmModal = {
+      show: true,
+      title,
+      message,
+      confirmText,
+      cancelText,
+      onConfirm,
+      processing: false
+    };
+    this.cd.detectChanges();
+  }
+
+  closeConfirmModal(): void {
+    if (!this.confirmModal.processing) {
+      this.confirmModal.show = false;
+      this.cd.detectChanges();
+    }
+  }
+
+  executeConfirm(): void {
+    if (this.confirmModal.processing) return;
+    this.confirmModal.processing = true;
+    this.cd.detectChanges();
+    this.confirmModal.onConfirm();
   }
 
   loadUserVenue(): void {
@@ -125,8 +204,9 @@ export class VenuesComponent implements OnInit {
   }
 
   saveVenue(): void {
-    if (!this.venueForm.valid) return;
+    if (!this.venueForm.valid || this.isSavingVenue) return;
 
+    this.isSavingVenue = true;
     const formValue = this.venueForm.value;
 
     if (this.editingVenue) {
@@ -134,31 +214,41 @@ export class VenuesComponent implements OnInit {
         next: () => {
           this.loadUserVenue();
           this.closeModal();
-          alert('Venue updated successfully!');
+          this.isSavingVenue = false;
+          this.showNotification('success', 'Success', 'Venue updated successfully!');
         },
         error: (err) => {
           console.error('Error updating venue:', err);
+          this.isSavingVenue = false;
           const errorMessage = err.error?.detail || 'Failed to update venue';
-          alert(errorMessage);
+          this.showNotification('error', 'Error', errorMessage);
         }
       });
     }
   }
 
   deleteVenue(venueId: number): void {
-    if (confirm('Are you sure you want to delete this venue?')) {
-      this.venueService.deleteVenue(venueId).subscribe({
-        next: () => {
-          this.loadUserVenue();
-          alert('Venue deleted successfully!');
-        },
-        error: (err) => {
-          console.error('Error deleting venue:', err);
-          const errorMessage = err.error?.detail || 'Failed to delete venue';
-          alert(errorMessage);
-        }
-      });
-    }
+    this.showConfirmation(
+      'Delete Venue',
+      'Are you sure you want to delete this venue? This action cannot be undone.',
+      () => {
+        this.venueService.deleteVenue(venueId).subscribe({
+          next: () => {
+            this.confirmModal.show = false;
+            this.confirmModal.processing = false;
+            this.loadUserVenue();
+            this.showNotification('success', 'Success', 'Venue deleted successfully!');
+          },
+          error: (err) => {
+            console.error('Error deleting venue:', err);
+            this.confirmModal.show = false;
+            this.confirmModal.processing = false;
+            const errorMessage = err.error?.detail || 'Failed to delete venue';
+            this.showNotification('error', 'Error', errorMessage);
+          }
+        });
+      }
+    );
   }
 
   manageRooms(venueId: number): void {
@@ -220,7 +310,7 @@ export class VenuesComponent implements OnInit {
   }
 
   saveRoom(): void {
-    if (!this.roomForm.valid || !this.selectedVenueId) {
+    if (!this.roomForm.valid || !this.selectedVenueId || this.isSavingRoom) {
       console.log('Form invalid or no venue selected', {
         valid: this.roomForm.valid,
         venueId: this.selectedVenueId,
@@ -229,6 +319,8 @@ export class VenuesComponent implements OnInit {
       });
       return;
     }
+
+    this.isSavingRoom = true;
 
     const formData = new FormData();
     formData.append('venue_id', this.selectedVenueId.toString());
@@ -262,11 +354,13 @@ export class VenuesComponent implements OnInit {
         next: () => {
           this.manageRooms(this.selectedVenueId!);
           this.closeRoomModal();
-          alert('Room updated successfully!');
+          this.isSavingRoom = false;
+          this.showNotification('success', 'Success', 'Room updated successfully!');
         },
         error: (err) => {
           console.error('Error updating room:', err);
           console.error('Full error object:', JSON.stringify(err, null, 2));
+          this.isSavingRoom = false;
           let errorMessage = 'Failed to update room';
           if (err.error?.detail) {
             if (Array.isArray(err.error.detail)) {
@@ -277,7 +371,7 @@ export class VenuesComponent implements OnInit {
               errorMessage = err.error.detail;
             }
           }
-          alert(errorMessage);
+          this.showNotification('error', 'Error', errorMessage);
         }
       });
     } else {
@@ -285,11 +379,13 @@ export class VenuesComponent implements OnInit {
         next: () => {
           this.manageRooms(this.selectedVenueId!);
           this.closeRoomModal();
-          alert('Room created successfully!');
+          this.isSavingRoom = false;
+          this.showNotification('success', 'Success', 'Room created successfully!');
         },
         error: (err) => {
           console.error('Error creating room:', err);
           console.error('Full error object:', JSON.stringify(err, null, 2));
+          this.isSavingRoom = false;
           let errorMessage = 'Failed to create room';
           if (err.error?.detail) {
             if (Array.isArray(err.error.detail)) {
@@ -300,28 +396,36 @@ export class VenuesComponent implements OnInit {
               errorMessage = err.error.detail;
             }
           }
-          alert(errorMessage);
+          this.showNotification('error', 'Error', errorMessage);
         }
       });
     }
   }
 
   deleteRoom(roomId: number): void {
-    if (confirm('Are you sure you want to delete this room?')) {
-      this.venueService.deleteRoom(roomId).subscribe({
-        next: () => {
-          if (this.selectedVenueId) {
-            this.manageRooms(this.selectedVenueId);
+    this.showConfirmation(
+      'Delete Room',
+      'Are you sure you want to delete this room? All associated bookings will also be removed.',
+      () => {
+        this.venueService.deleteRoom(roomId).subscribe({
+          next: () => {
+            this.confirmModal.show = false;
+            this.confirmModal.processing = false;
+            if (this.selectedVenueId) {
+              this.manageRooms(this.selectedVenueId);
+            }
+            this.showNotification('success', 'Success', 'Room deleted successfully!');
+          },
+          error: (err) => {
+            console.error('Error deleting room:', err);
+            this.confirmModal.show = false;
+            this.confirmModal.processing = false;
+            const errorMessage = err.error?.detail || 'Failed to delete room';
+            this.showNotification('error', 'Error', errorMessage);
           }
-          alert('Room deleted successfully!');
-        },
-        error: (err) => {
-          console.error('Error deleting room:', err);
-          const errorMessage = err.error?.detail || 'Failed to delete room';
-          alert(errorMessage);
-        }
-      });
-    }
+        });
+      }
+    );
   }
 
   getRoomsCount(venueId: number): number {
@@ -344,6 +448,39 @@ export class VenuesComponent implements OnInit {
         return room && room.venue_id === venueId;
       })
       .reduce((sum, b) => sum + (b.total_cost || 0), 0);
+  }
+
+  // Track which room is being toggled to prevent double-clicks
+  private togglingRoomId: number | null = null;
+
+  toggleRoomStatus(room: Room): void {
+    if (this.togglingRoomId === room.id) return; // Prevent double-click
+
+    this.togglingRoomId = room.id!;
+
+    this.venueService.toggleRoomStatus(room.id!).subscribe({
+      next: (response) => {
+        // Update local room status
+        room.status = response.status;
+        this.togglingRoomId = null;
+        this.showNotification(
+          'success',
+          'Status Updated',
+          `Room is now ${response.status ? 'available' : 'unavailable'} for booking`
+        );
+        this.cd.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error toggling room status:', err);
+        this.togglingRoomId = null;
+        const errorMessage = err.error?.detail || 'Failed to update room status';
+        this.showNotification('error', 'Error', errorMessage);
+      }
+    });
+  }
+
+  isTogglingRoom(roomId: number): boolean {
+    return this.togglingRoomId === roomId;
   }
 
   formatCurrency(value: number): string {

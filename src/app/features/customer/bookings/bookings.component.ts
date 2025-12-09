@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Store } from '@ngrx/store';
 
 import { BookingService } from '../../../core/services/booking.service';
 import { RoomService } from '../../../core/services/room.service';
@@ -10,11 +11,14 @@ import { Booking } from '../../../core/models/booking.model';
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 
+import { loadBookings, refreshBookings } from '../../../core/store/bookings/booking.actions';
+import { selectAllBookings, selectBookingsLoading, selectBookingsError, selectBookingsLoaded } from '../../../core/store/bookings/booking.selectors';
+
 @Component({
   selector: 'app-customer-bookings',
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule, LoadingComponent, ButtonComponent],
-  templateUrl:'./bookings.html',
+  templateUrl: './bookings.html',
   styles: [`
     @keyframes slide-up {
       from {
@@ -35,7 +39,7 @@ export class BookingsComponent implements OnInit {
   bookings: Booking[] = [];
   filteredBookings: Booking[] = [];
   loading = false;
-  error = '';
+  error: string | null = '';
   selectedTab: 'all' | 'confirmed' | 'completed' | 'cancelled' | 'pending' = 'all';
   showDetailsModal = false;
   selectedBooking: Booking | null = null;
@@ -51,6 +55,16 @@ export class BookingsComponent implements OnInit {
   showSuccessToast = false;
   lastRefundAmount = 0;
 
+  // Review modal
+  showReviewModal = false;
+  bookingToReview: Booking | null = null;
+  reviewRating = 0;
+  reviewComment = '';
+  submittingReview = false;
+  hoverRating = 0;
+  isEditingReview = false;
+  loadingReview = false;
+
   // Tab configuration with counts
   tabs = [
     { id: 'all' as const, label: 'All Bookings', count: 0 },
@@ -64,34 +78,45 @@ export class BookingsComponent implements OnInit {
     private roomService: RoomService,
     private venueService: VenueService,
     private router: Router,
-    private cd: ChangeDetectorRef
+    private cd: ChangeDetectorRef,
+    private store: Store
   ) { }
 
   ngOnInit(): void {
-    this.loadBookings();
+    // Check if data is already loaded before fetching
+    this.store.select(selectBookingsLoaded).subscribe(loaded => {
+      if (!loaded) {
+        // Only dispatch if data hasn't been loaded yet
+        this.store.dispatch(loadBookings());
+      }
+    });
+
+    // Subscribe to bookings from store
+    this.store.select(selectAllBookings).subscribe(bookings => {
+      this.bookings = [...bookings].sort((a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+      this.updateTabCounts();
+      this.filterBookings();
+      this.cd.detectChanges();
+    });
+
+    // Subscribe to loading state
+    this.store.select(selectBookingsLoading).subscribe(loading => {
+      this.loading = loading;
+      this.cd.detectChanges();
+    });
+
+    // Subscribe to error state
+    this.store.select(selectBookingsError).subscribe(error => {
+      this.error = error;
+      this.cd.detectChanges();
+    });
   }
 
   loadBookings(): void {
-    this.loading = true;
-    this.error = '';
-
-    this.bookingService.getMyBookings().subscribe({
-      next: (bookings) => {
-        this.bookings = bookings.sort((a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-        this.updateTabCounts();
-        this.filterBookings();
-        this.loading = false;
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading bookings:', err);
-        this.error = 'Failed to load bookings. Please try again.';
-        this.loading = false;
-        this.cd.detectChanges();
-      }
-    });
+    // Force reload - useful for refresh button or after mutations
+    this.store.dispatch(loadBookings());
   }
 
   updateTabCounts(): void {
@@ -119,7 +144,14 @@ export class BookingsComponent implements OnInit {
   }
 
   getVenueName(booking: Booking): string {
-    return booking.room?.venue?.name || 'Venue';
+    // Try different possible data structures
+    if (booking.room?.venue?.name) {
+      return booking.room.venue.name;
+    }
+    if (booking.room?.venue_name) {
+      return booking.room.venue_name;
+    }
+    return 'Venue';
   }
 
   getAddonName(addonId: number): string {
@@ -180,6 +212,10 @@ export class BookingsComponent implements OnInit {
       new Date(booking.start_time) > new Date();
   }
 
+  canReview(booking: Booking): boolean {
+    return booking.status === 'completed';
+  }
+
   viewDetails(booking: Booking): void {
     this.selectedBooking = booking;
     this.showDetailsModal = true;
@@ -194,6 +230,96 @@ export class BookingsComponent implements OnInit {
     // TODO: Implement reschedule functionality
     console.log('Reschedule booking:', booking);
     alert('Reschedule feature coming soon!');
+  }
+
+  // Review Modal Methods
+  openReviewModal(booking: Booking): void {
+    this.bookingToReview = booking;
+    this.reviewRating = 0;
+    this.reviewComment = '';
+    this.hoverRating = 0;
+    this.isEditingReview = false;
+    this.loadingReview = true;
+    this.showReviewModal = true;
+    this.cd.detectChanges();
+
+    // Check if review already exists for this booking
+    this.bookingService.getReviewByBooking(booking.id).subscribe({
+      next: (review) => {
+        if (review) {
+          this.isEditingReview = true;
+          this.reviewRating = review.rating;
+          this.reviewComment = review.comment || '';
+        }
+        this.loadingReview = false;
+        this.cd.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error loading review:', err);
+        this.loadingReview = false;
+        this.cd.detectChanges();
+      }
+    });
+  }
+
+  closeReviewModal(): void {
+    this.showReviewModal = false;
+    this.bookingToReview = null;
+    this.reviewRating = 0;
+    this.reviewComment = '';
+    this.hoverRating = 0;
+    this.submittingReview = false;
+    this.isEditingReview = false;
+    this.loadingReview = false;
+  }
+
+  setRating(stars: number): void {
+    this.reviewRating = stars;
+  }
+
+  setHoverRating(stars: number): void {
+    this.hoverRating = stars;
+  }
+
+  getStarClass(star: number): string {
+    const rating = this.hoverRating || this.reviewRating;
+    if (star <= rating) {
+      return 'text-yellow-400';
+    }
+    return 'text-gray-300';
+  }
+
+  submitReview(): void {
+    if (!this.bookingToReview || this.reviewRating === 0 || this.submittingReview) return;
+
+    this.submittingReview = true;
+
+    this.bookingService.submitReview(
+      this.bookingToReview.id,
+      this.bookingToReview.room_id,
+      this.reviewRating,
+      this.reviewComment.trim() || undefined
+    ).subscribe({
+      next: () => {
+        this.closeReviewModal();
+        this.showSuccessToast = true;
+        this.lastRefundAmount = 0; // Using this as a flag for review success
+
+        // Show custom message for review
+        setTimeout(() => {
+          this.showSuccessToast = false;
+          this.cd.detectChanges();
+        }, 5000);
+
+        this.cd.detectChanges();
+      },
+      error: (err) => {
+        console.error('Review error:', err);
+        this.submittingReview = false;
+        alert('Failed to submit review: ' + (err.error?.detail || 'Please try again'));
+        this.cd.detectChanges();
+      }
+    });
   }
 
   // Cancellation Modal Methods
@@ -266,7 +392,7 @@ export class BookingsComponent implements OnInit {
         this.lastRefundAmount = refundAmount;
         this.closeCancelModal();
         this.showSuccessToast = true;
-        this.loadBookings();
+        this.store.dispatch(refreshBookings()); // Force refresh to get updated data
 
         // Hide toast after 5 seconds
         setTimeout(() => {
@@ -285,3 +411,4 @@ export class BookingsComponent implements OnInit {
     });
   }
 }
+

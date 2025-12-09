@@ -6,6 +6,8 @@ import { Router } from '@angular/router';
 
 import { User, UserCreate, TokenPair, LoginRequest, RegisterRequest, UserProfile, ModeratorRegistration, VenueCreate } from '../models/user.model';
 import { ApiResponse } from '../models/common.model';
+import { Store } from '@ngrx/store';
+import { clearBookings } from '../store/bookings/booking.actions';
 
 export type { User, UserCreate, TokenPair, LoginRequest, RegisterRequest, UserProfile, ModeratorRegistration, VenueCreate };
 
@@ -17,13 +19,14 @@ export class AuthService {
   private readonly REFRESH_TOKEN = 'refresh_token';
   private readonly USER_DATA = 'user_data';
   private readonly API_BASE_URL = 'http://127.0.0.1:8000';
-  
+
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
 
   constructor(
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private store: Store
   ) {
     this.loadUserFromStorage();
   }
@@ -33,6 +36,9 @@ export class AuthService {
    * [POST] /auth/login
    */
   login(credentials: { email: string; password: string }): Observable<TokenPair> {
+    // Clear any existing bookings data before login
+    this.store.dispatch(clearBookings());
+
     const loginRequest: LoginRequest = {
       username: credentials.email, // Backend expects 'username' field
       password: credentials.password
@@ -49,7 +55,7 @@ export class AuthService {
             // Extract role directly from JWT token
             const role = this.validateRole(userInfo.role) || 'customer';
             console.log('Extracted role from JWT token:', userInfo.role, 'validated as:', role); // Debug log
-            
+
             const user: User = {
               id: userInfo.sub,
               email: credentials.email,
@@ -159,7 +165,7 @@ export class AuthService {
    */
   logout(): Observable<any> {
     const token = this.getToken();
-    
+
     if (!token) {
       this.doLogout();
       return new Observable(observer => {
@@ -191,6 +197,7 @@ export class AuthService {
   doLogout(): void {
     this.removeTokens();
     this.currentUserSubject.next(null);
+    this.store.dispatch(clearBookings()); // Clear bookings store on logout
     this.router.navigate(['/auth/login']);
   }
 
@@ -281,7 +288,7 @@ export class AuthService {
   private loadUserFromStorage(): void {
     const token = this.getToken();
     const userData = localStorage.getItem(this.USER_DATA);
-    
+
     if (token && userData && !this.isTokenExpired(token)) {
       try {
         const user: User = JSON.parse(userData);

@@ -72,4 +72,15 @@ export class WalletService {
     getWalletDetails(): Observable<WalletWithTransactions> {
         return this.http.get<WalletWithTransactions>(`${this.API_BASE_URL}/wallet/details`);
     }
+
+    /**
+     * Process wallet payment for booking
+     * [POST] /wallet/pay
+     */
+    processWalletPayment(amount: number, description: string): Observable<WalletTransaction> {
+        return this.http.post<WalletTransaction>(`${this.API_BASE_URL}/wallet/pay`, {
+            amount,
+            description
+        });
+    }
 }
