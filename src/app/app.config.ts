@@ -6,8 +6,8 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { provideStore } from '@ngrx/store';
 import { provideEffects } from '@ngrx/effects';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
-import { bookingReducer } from './core/store/bookings/booking.reducer';
-import { BookingEffects } from './core/store/bookings/booking.effects';
+import { bookingReducer } from './features/bookings/store/booking.reducer';
+import { BookingEffects } from './features/bookings/store/booking.effects';
 
 import { routes } from './app.routes';
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';

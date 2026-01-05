@@ -10,11 +10,11 @@ export const routes: Routes = [
   },
   {
     path: 'home',
-    loadComponent: () => import('./features/public/home/home.component').then(m => m.HomeComponent)
+    loadComponent: () => import('./features/public/pages/home/home.component').then(m => m.HomeComponent)
   },
   {
     path: 'venues',
-    loadComponent: () => import('./features/public/venues/venues.component').then(m => m.VenuesComponent)
+    loadComponent: () => import('./features/venues/pages/venue-list/venues.component').then(m => m.VenuesComponent)
   },
 
   // Auth routes (only for non-authenticated users)
@@ -24,11 +24,11 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
-        loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
+        loadComponent: () => import('./features/auth/pages/login/login.component').then(m => m.LoginComponent)
       },
       {
         path: 'register',
-        loadComponent: () => import('./features/auth/register/register.component').then(m => m.RegisterComponent)
+        loadComponent: () => import('./features/auth/pages/register/register.component').then(m => m.RegisterComponent)
       },
       {
         path: '',
@@ -46,31 +46,35 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./features/customer/dashboard/dashboard.component').then(m => m.DashboardComponent)
+        loadComponent: () => import('./features/dashboard/pages/customer-dashboard/dashboard.component').then(m => m.DashboardComponent)
       },
       {
         path: 'venues',
-        loadComponent: () => import('./features/customer/venues/venues.component').then(m => m.VenuesComponent)
+        loadComponent: () => import('./features/halls/pages/hall-list/venues.component').then(m => m.VenuesComponent)
       },
       {
         path: 'rooms/:id',
-        loadComponent: () => import('./features/customer/room-details/room-details.component').then(m => m.RoomDetailsComponent)
+        loadComponent: () => import('./features/halls/pages/hall-details/room-details.component').then(m => m.RoomDetailsComponent)
       },
       {
         path: 'venues/:id',
-        loadComponent: () => import('./features/customer/venue-details/venue-details.component').then(m => m.VenueDetailsComponent)
+        loadComponent: () => import('./features/venues/pages/venue-details/venue-details.component').then(m => m.VenueDetailsComponent)
       },
       {
         path: 'bookings',
-        loadComponent: () => import('./features/customer/bookings/bookings.component').then(m => m.BookingsComponent)
+        loadComponent: () => import('./features/bookings/pages/customer-bookings/bookings.component').then(m => m.BookingsComponent)
       },
       {
         path: 'wallet',
-        loadComponent: () => import('./features/customer/wallet/wallet.component').then(m => m.WalletComponent)
+        loadComponent: () => import('./features/payments/pages/wallet/wallet.component').then(m => m.WalletComponent)
+      },
+      {
+        path: 'contact',
+        loadComponent: () => import('./features/support/pages/contact-us/contact-us.component').then(m => m.ContactUsComponent)
       },
       {
         path: 'book/:roomId',
-        loadComponent: () => import('./features/customer/booking-form/booking-form.component').then(m => m.BookingFormComponent)
+        loadComponent: () => import('./features/bookings/pages/booking-form/booking-form.component').then(m => m.BookingFormComponent)
       },
       {
         path: '',
@@ -88,39 +92,39 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./features/moderator/dashboard/dashboard.component').then(m => m.DashboardComponent)
+        loadComponent: () => import('./features/dashboard/pages/moderator-dashboard/dashboard.component').then(m => m.DashboardComponent)
       },
       {
         path: 'venues',
-        loadComponent: () => import('./features/moderator/venues/venues.component').then(m => m.VenuesComponent)
+        loadComponent: () => import('./features/venues/pages/venue-management/venues.component').then(m => m.VenuesComponent)
       },
       {
         path: 'venues/new',
-        loadComponent: () => import('./features/moderator/venue-form/venue-form.component').then(m => m.VenueFormComponent)
+        loadComponent: () => import('./features/venues/pages/venue-form/venue-form.component').then(m => m.VenueFormComponent)
       },
       {
         path: 'venues/:id/edit',
-        loadComponent: () => import('./features/moderator/venue-form/venue-form.component').then(m => m.VenueFormComponent)
+        loadComponent: () => import('./features/venues/pages/venue-form/venue-form.component').then(m => m.VenueFormComponent)
       },
       {
         path: 'venues/:id/rooms',
-        loadComponent: () => import('./features/moderator/venue-rooms/venue-rooms.component').then(m => m.VenueRoomsComponent)
+        loadComponent: () => import('./features/halls/pages/hall-management/venue-rooms.component').then(m => m.VenueRoomsComponent)
       },
       {
         path: 'bookings',
-        loadComponent: () => import('./features/moderator/bookings/bookings.component').then(m => m.BookingsComponent)
+        loadComponent: () => import('./features/bookings/pages/moderator-bookings/bookings.component').then(m => m.BookingsComponent)
       },
       {
         path: 'analytics',
-        loadComponent: () => import('./features/moderator/analytics/analytics.component').then(m => m.AnalyticsComponent)
+        loadComponent: () => import('./features/analytics/pages/analytics-dashboard/analytics.component').then(m => m.AnalyticsComponent)
       },
       {
         path: 'revenue',
-        loadComponent: () => import('./features/moderator/revenue/revenue.component').then(m => m.RevenueComponent)
+        loadComponent: () => import('./features/analytics/pages/revenue-reports/revenue.component').then(m => m.RevenueComponent)
       },
       {
         path: 'settings',
-        loadComponent: () => import('./features/moderator/settings/settings.component').then(m => m.SettingsComponent)
+        loadComponent: () => import('./features/settings/pages/moderator-settings/settings.component').then(m => m.SettingsComponent)
       },
       {
         path: '',
@@ -138,27 +142,27 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./features/admin/dashboard/dashboard.component').then(m => m.DashboardComponent)
+        loadComponent: () => import('./features/dashboard/pages/admin-dashboard/dashboard.component').then(m => m.DashboardComponent)
       },
       {
         path: 'users',
-        loadComponent: () => import('./features/admin/users/users.component').then(m => m.UsersComponent)
+        loadComponent: () => import('./features/users/pages/user-list/users.component').then(m => m.UsersComponent)
       },
       {
         path: 'venues',
-        loadComponent: () => import('./features/admin/venues/venues.component').then(m => m.VenuesComponent)
+        loadComponent: () => import('./features/venues/pages/venue-management/venues.component').then(m => m.VenuesComponent)
       },
       {
         path: 'bookings',
-        loadComponent: () => import('./features/admin/bookings/bookings.component').then(m => m.BookingsComponent)
+        loadComponent: () => import('./features/bookings/pages/admin-bookings/bookings.component').then(m => m.BookingsComponent)
       },
       {
         path: 'reports',
-        loadComponent: () => import('./features/admin/reports/reports.component').then(m => m.ReportsComponent)
+        loadComponent: () => import('./features/analytics/pages/admin-reports/reports.component').then(m => m.ReportsComponent)
       },
       {
         path: 'settings',
-        loadComponent: () => import('./features/admin/settings/settings.component').then(m => m.SettingsComponent)
+        loadComponent: () => import('./features/settings/pages/admin-settings/settings.component').then(m => m.SettingsComponent)
       },
       {
         path: '',
@@ -172,12 +176,12 @@ export const routes: Routes = [
   {
     path: 'profile',
     canActivate: [AuthGuard],
-    loadComponent: () => import('./features/shared/profile/profile.component').then(m => m.ProfileComponent)
+    loadComponent: () => import('./features/users/pages/profile/profile.component').then(m => m.ProfileComponent)
   },
 
   // 404 route
   {
     path: '**',
-    loadComponent: () => import('./features/public/not-found/not-found.component').then(m => m.NotFoundComponent)
+    loadComponent: () => import('./features/public/pages/not-found/not-found.component').then(m => m.NotFoundComponent)
   }
 ];

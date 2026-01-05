@@ -4,10 +4,10 @@ import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 
-import { AuthService } from './core/services/auth.service';
-import { NavbarComponent } from './layouts/navbar/navbar.component';
-import { AdminSidebarComponent } from './layouts/admin-sidebar/admin-sidebar.component';
-import { ModeratorSidebarComponent } from './layouts/moderator-sidebar/moderator-sidebar.component';
+import { AuthService } from './features/auth/services/auth.service';
+import { NavbarComponent } from './layout/header/navbar.component';
+import { AdminSidebarComponent } from './layout/sidebar/admin-sidebar.component';
+import { ModeratorSidebarComponent } from './layout/sidebar/moderator-sidebar.component';
 import { User } from './core/models/user.model';
 
 @Component({
