@@ -17,7 +17,7 @@ import { FormsModule } from '@angular/forms';
             [disabled]="isLoading"
             placeholder="Type your question here..."
             rows="1"
-            class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-full text-sm md:text-base resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
+            class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-full text-sm md:text-base resize-none focus:outline-none focus:ring-2 focus:ring-primary-800 focus:border-transparent transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
             [class.bg-gray-100]="isLoading"
           ></textarea>
           
@@ -31,7 +31,7 @@ import { FormsModule } from '@angular/forms';
         <button
           (click)="sendMessage()"
           [disabled]="!inputMessage.trim() || isLoading"
-          class="flex-shrink-0 w-12 h-12 md:w-14 md:h-14 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+          class="flex-shrink-0 w-12 h-12 md:w-14 md:h-14 bg-primary-800 text-white rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
           [class.animate-pulse]="isLoading"
         >
           <!-- Loading spinner -->
@@ -44,17 +44,6 @@ import { FormsModule } from '@angular/forms';
           <svg *ngIf="!isLoading" class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
           </svg>
-        </button>
-      </div>
-
-      <!-- Quick suggestions (optional) -->
-      <div *ngIf="!isLoading && inputMessage.length === 0" class="mt-3 flex flex-wrap gap-2">
-        <button 
-          *ngFor="let suggestion of quickSuggestions"
-          (click)="selectSuggestion(suggestion)"
-          class="text-xs md:text-sm px-3 py-1.5 bg-purple-50 text-purple-700 rounded-full hover:bg-purple-100 transition-colors"
-        >
-          {{ suggestion }}
         </button>
       </div>
     </div>
@@ -72,11 +61,6 @@ export class ChatInputComponent {
   @Output() messageSent = new EventEmitter<string>();
 
   inputMessage = '';
-  quickSuggestions = [
-    'How do I book a venue?',
-    'Cancellation policy?',
-    'Add money to wallet'
-  ];
 
   sendMessage(): void {
     const message = this.inputMessage.trim();
@@ -91,9 +75,5 @@ export class ChatInputComponent {
       event.preventDefault();
       this.sendMessage();
     }
-  }
-
-  selectSuggestion(suggestion: string): void {
-    this.inputMessage = suggestion;
   }
 }

@@ -1,0 +1,32 @@
+/* Custom scrollbar styling */
+.style-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.style-scrollbar::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 3px;
+}
+
+.style-scrollbar::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+.style-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+/* Smooth scroll behavior */
+.style-scrollbar {
+  scroll-behavior: smooth;
+}
+
+/* Responsive adjustments */
+@media (max-width: 639px) {
+  /* Adjust padding for mobile */
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  /* Adjust padding for tablet */
+}

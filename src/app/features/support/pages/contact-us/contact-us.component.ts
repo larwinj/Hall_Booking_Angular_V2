@@ -10,7 +10,7 @@ import { SupportService } from '../../services/support.service';
     standalone: true,
     imports: [CommonModule, MessageBubbleComponent, ChatInputComponent],
     templateUrl: './contact-us.component.html',
-    styleUrls: ['./contact-us.component.scss']
+    styleUrls: ['./contact-us.component.css']
 })
 export class ContactUsComponent implements OnInit, OnDestroy, AfterViewChecked {
     @ViewChild('messagesContainer') private messagesContainer!: ElementRef;
